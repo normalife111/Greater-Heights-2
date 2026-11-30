@@ -6,7 +6,6 @@ RUN npm ci --omit=dev
 COPY . .
 # Database and uploads live here; mount a persistent volume at /data
 ENV DATA_DIR=/data
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
+RUN mkdir -p /data
 EXPOSE 3000
 CMD ["node", "server.js"]

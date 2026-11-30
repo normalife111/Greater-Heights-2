@@ -3,3 +3,4 @@ data
 test
 *.db
 .env
+docs
