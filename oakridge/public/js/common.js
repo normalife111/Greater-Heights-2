@@ -46,8 +46,7 @@
         </div>
         <div>
           <h4>Contact</h4>
-          <p>Lagos, Nigeria</p>
-          <a href="mailto:admissions@oakridge.edu.ng">admissions@oakridge.edu.ng</a>
+          <div id="footer-contact"></div>
           <a href="/admin">Staff Login</a>
         </div>
       </div>
@@ -57,6 +56,19 @@
       </div>
     </div>`;
   document.body.append(footer);
+
+  // contact details are managed by the admin under Settings
+  fetch('/api/site').then((r) => r.json()).then((site) => {
+    const c = site.contact || {};
+    const e = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const wa = String(c.whatsapp || '').replace(/\D/g, '');
+    footer.querySelector('#footer-contact').innerHTML = [
+      c.address && `<p>${e(c.address)}</p>`,
+      c.phone && `<a href="tel:${e(c.phone)}">${e(c.phone)}</a>`,
+      c.email && `<a href="mailto:${e(c.email)}">${e(c.email)}</a>`,
+      wa && `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp us</a>`,
+    ].filter(Boolean).join('');
+  }).catch(() => {});
 })();
 
 async function api(url, opts = {}) {

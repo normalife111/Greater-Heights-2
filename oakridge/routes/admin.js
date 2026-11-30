@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const { db, hashPassword, verifyPassword, getSetting, setSetting, tx, DATA_DIR } = require('../db');
 const { startSession, endSession, requireAdmin, rateLimit } = require('../lib/auth');
 const S = require('../lib/school');
@@ -25,7 +26,16 @@ router.post('/logout', (req, res) => { endSession(req, res, 'admin'); res.json({
 
 router.use(requireAdmin);
 
-router.get('/me', (req, res) => res.json({ ...req.admin, payment_mode: process.env.PAYSTACK_SECRET_KEY ? 'paystack' : 'test' }));
+const paymentMode = () => (process.env.PAYSTACK_SECRET_KEY ? 'paystack' : process.env.NODE_ENV === 'production' ? 'offline' : 'test');
+router.get('/me', (req, res) => res.json({ ...req.admin, payment_mode: paymentMode() }));
+
+// Download a full copy of the database (applications, students, payments, results, news).
+router.get('/backup', (req, res) => {
+  const file = path.join(os.tmpdir(), `oakridge-backup-${process.pid}-${Date.now()}.db`);
+  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.download(file, `oakridge-backup-${stamp}.db`, () => fs.unlink(file, () => {}));
+});
 
 router.post('/change-password', (req, res) => {
   const a = db.prepare('SELECT * FROM admins WHERE id = ?').get(req.admin.id);
@@ -348,6 +358,10 @@ router.get('/settings', (req, res) => res.json({
   current_session: getSetting('current_session'),
   current_term: getSetting('current_term'),
   admissions_open: getSetting('admissions_open') === '1',
+  school_address: getSetting('school_address', ''),
+  school_phone: getSetting('school_phone', ''),
+  school_email: getSetting('school_email', ''),
+  school_whatsapp: getSetting('school_whatsapp', ''),
 }));
 
 router.put('/settings', (req, res) => {
@@ -357,6 +371,10 @@ router.put('/settings', (req, res) => {
   if (session !== undefined) setSetting('current_session', session);
   if (term !== undefined) setSetting('current_term', term);
   if (req.body.admissions_open !== undefined) setSetting('admissions_open', req.body.admissions_open ? '1' : '0');
+  if (req.body.school_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req.body.school_email)) return bad(res, 'Enter a valid school email address.');
+  for (const k of ['school_address', 'school_phone', 'school_email', 'school_whatsapp']) {
+    if (req.body[k] !== undefined) setSetting(k, str(req.body[k], 200));
+  }
   res.json({ ok: true });
 });
 

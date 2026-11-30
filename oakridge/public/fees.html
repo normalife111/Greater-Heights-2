@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/css/site.css">
 </head>
 <body>
-  <div id="test-banner" class="test-banner hidden">Payments are in TEST MODE — no real money is charged.</div>
+  <div id="test-banner" class="test-banner hidden">Payments are in TEST MODE. No real money is charged.</div>
   <section class="page-hero"><div class="container">
     <span class="eyebrow">Bursary</span>
     <h1>School Fees Payment</h1>
@@ -85,6 +85,9 @@
         `<tr class="totals"><td>Total due</td><td class="num">${naira(f.totalDue)}</td></tr>
          <tr><td>Amount paid</td><td class="num">${naira(f.paid)}</td></tr>
          <tr class="totals"><td>Outstanding balance</td><td class="num" style="color:${f.outstanding ? 'var(--bad)' : 'var(--ok)'}">${naira(f.outstanding)}</td></tr>`;
+      if (f.outstanding > 0 && site.payment_mode === 'offline') {
+        $('pay-box').innerHTML = `<div class="alert alert-info">Online payment is not available yet. Please pay ${esc(f.term)} fees at the Bursary or by bank transfer, quoting your Student ID <strong>${esc($('who-id').textContent)}</strong>. Your balance updates once the Bursary records your payment.</div>`;
+      } else
       $('pay-box').innerHTML = f.outstanding > 0 ? `
         <div class="form-grid">
           <div><label for="amount">Amount to pay (₦)</label><input id="amount" type="number" min="1000" max="${f.outstanding}" value="${f.outstanding}"></div>

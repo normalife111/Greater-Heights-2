@@ -2,8 +2,11 @@
 // Runs automatically on first start; safe to run again (only fills empty tables).
 const { db, hashPassword, setSetting, getSetting, tx } = require('./db');
 
-const DEFAULT_ADMIN_USER = process.env.ADMIN_USERNAME || 'admin';
-const DEFAULT_ADMIN_PASS = process.env.ADMIN_PASSWORD || 'Oakridge@2026';
+const PRODUCTION = process.env.NODE_ENV === 'production';
+const DEFAULT_ADMIN_USER = (process.env.ADMIN_USERNAME || 'admin').toLowerCase();
+const DEFAULT_ADMIN_PASS = process.env.ADMIN_PASSWORD || (PRODUCTION ? '' : 'Oakridge@2026');
+// Sample records (test student, applications, PIN, news) are for development only.
+const WITH_SAMPLES = process.env.SEED_SAMPLE_DATA ? process.env.SEED_SAMPLE_DATA === '1' : !PRODUCTION;
 
 const count = (table) => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
@@ -14,8 +17,15 @@ function seed({ quiet = false } = {}) {
     if (!getSetting('current_session')) setSetting('current_session', '2026/2027');
     if (!getSetting('current_term')) setSetting('current_term', 'First Term');
     if (!getSetting('admissions_open')) setSetting('admissions_open', '1');
+    for (const [k, v] of Object.entries({ school_address: 'Lagos, Nigeria', school_phone: '', school_email: '', school_whatsapp: '' })) {
+      if (getSetting(k) === null) setSetting(k, v);
+    }
 
     if (count('admins') === 0) {
+      if (!DEFAULT_ADMIN_PASS) {
+        throw new Error('No administrator exists yet. Set ADMIN_PASSWORD (at least 10 characters) for the first start in production.');
+      }
+      if (PRODUCTION && DEFAULT_ADMIN_PASS.length < 10) throw new Error('ADMIN_PASSWORD must be at least 10 characters.');
       db.prepare('INSERT INTO admins (username, name, password_hash, must_change) VALUES (?, ?, ?, ?)')
         .run(DEFAULT_ADMIN_USER, 'School Administrator', hashPassword(DEFAULT_ADMIN_PASS), process.env.ADMIN_PASSWORD ? 0 : 1);
       log(`Created admin account: ${DEFAULT_ADMIN_USER}`);
@@ -29,6 +39,8 @@ function seed({ quiet = false } = {}) {
       ins.run('Boarding Fee', 120000, 1, 4);
       log('Seeded fee items');
     }
+
+    if (!WITH_SAMPLES) return;
 
     if (count('news') === 0) {
       const ins = db.prepare('INSERT INTO news (title, body, published_on) VALUES (?, ?, ?)');
@@ -78,6 +90,6 @@ function seed({ quiet = false } = {}) {
   });
 }
 
-module.exports = { seed, DEFAULT_ADMIN_USER, DEFAULT_ADMIN_PASS };
+module.exports = { seed, DEFAULT_ADMIN_USER, PRODUCTION };
 
 if (require.main === module) seed();

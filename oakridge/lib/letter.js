@@ -16,9 +16,10 @@ function admissionLetter(app, res) {
   const logo = path.join(__dirname, '..', 'public', 'img', 'logo.jpg');
   doc.image(logo, 56, 44, { width: 70 });
   doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(20).text('OAKRIDGE INTERNATIONAL ACADEMY', 140, 54);
+  const contact = [getSetting('school_address', ''), getSetting('school_phone', ''), getSetting('school_email', '')].filter(Boolean).join('  ·  ');
   doc.fillColor(GOLD).font('Helvetica').fontSize(10)
-    .text('Co-educational Day & Boarding Secondary School  ·  Lagos, Nigeria', 140, 80)
-    .text('Nigerian National Curriculum  ·  Cambridge IGCSE', 140, 94);
+    .text('Day & Boarding Secondary School  ·  Nigerian Curriculum & Cambridge IGCSE', 140, 80)
+    .text(contact, 140, 94, { width: 400 });
   doc.moveTo(56, 130).lineTo(539, 130).lineWidth(2).strokeColor(GOLD).stroke();
 
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

@@ -77,7 +77,8 @@ views.dashboard = async () => {
   main.innerHTML = `
     <div class="page-title"><h1>Dashboard</h1><span class="pill">${esc(s.term)}, ${esc(s.session)}</span></div>
     ${me.must_change ? `<div class="alert alert-warn"><i class="fas fa-triangle-exclamation"></i> You are using the default admin password. <button class="link-btn" data-go="settings">Change it now</button>.</div>` : ''}
-    ${me.payment_mode === 'test' ? `<div class="alert alert-info"><i class="fas fa-circle-info"></i> Online payments are in <strong>test mode</strong>. Add your Paystack keys to accept real payments (see README).</div>` : ''}
+    ${me.payment_mode === 'test' ? `<div class="alert alert-info"><i class="fas fa-circle-info"></i> Online payments are in <strong>test mode</strong> (development only). Add your Paystack keys to accept real payments.</div>` : ''}
+    ${me.payment_mode === 'offline' ? `<div class="alert alert-warn"><i class="fas fa-circle-info"></i> Online fee payment is <strong>off</strong> until Paystack keys are added on the server. Record bank, cash and POS payments under Fees &amp; Payments.</div>` : ''}
     <div class="stats">
       <div class="stat"><div class="label">Applications</div><div class="value">${s.applications_total}</div><div class="sub">${s.applications['Under Review']} awaiting review</div></div>
       <div class="stat"><div class="label">Enrolled students</div><div class="value">${s.students}</div><div class="sub">${s.fees.fully_paid} fully paid this term</div></div>
@@ -486,6 +487,23 @@ views.settings = async () => {
         </div><div class="row-actions"><button class="btn btn-primary btn-sm" type="submit">Update password</button></div></form>
       </div>
     </div>
+    <div class="grid-2" style="margin-top:20px">
+      <div class="panel"><h3>School contact details</h3>
+        <p style="color:var(--muted);font-size:.9rem;margin-bottom:12px">Shown in the website footer and on admission letters.</p>
+        <div class="form-grid">
+          <div class="full"><label>Address</label><input id="c-address" value="${esc(settings.school_address || '')}" placeholder="Street, city, state"></div>
+          <div><label>Phone</label><input id="c-phone" value="${esc(settings.school_phone || '')}" placeholder="+234…"></div>
+          <div><label>Email</label><input id="c-email" type="email" value="${esc(settings.school_email || '')}" placeholder="info@school.edu.ng"></div>
+          <div class="full"><label>WhatsApp number <span class="hint">(optional, with country code)</span></label><input id="c-wa" value="${esc(settings.school_whatsapp || '')}" placeholder="2348012345678"></div>
+        </div>
+        <div class="row-actions"><button class="btn btn-primary btn-sm" id="c-save">Save contact details</button></div>
+      </div>
+      <div class="panel"><h3>Backup</h3>
+        <p style="color:var(--muted);font-size:.9rem">Download a full copy of the school's records: applications, students, payments, results, PINs and news. Keep a copy somewhere safe at least once a week.</p>
+        <div class="row-actions"><a class="btn btn-outline btn-sm" href="/api/admin/backup"><i class="fas fa-download"></i> Download backup</a></div>
+        <p style="color:var(--muted);font-size:.85rem;margin-top:10px">Uploaded passport photos and report cards are stored separately on the server; your hosting provider's disk backups cover those.</p>
+      </div>
+    </div>
     <div class="panel" style="margin-top:20px"><h3>Administrators</h3>
       <div class="table-wrap"><table><thead><tr><th>Username</th><th>Name</th><th>Added</th><th></th></tr></thead><tbody>
         ${admins.map((a) => `<tr><td><strong>${esc(a.username)}</strong></td><td>${esc(a.name)}</td><td>${fmtDate(a.created_at)}</td>
@@ -501,6 +519,10 @@ views.settings = async () => {
   $('#s-save').onclick = () => guard(async () => {
     await api('/api/admin/settings', { method: 'PUT', body: { current_session: $('#s-session').value.trim(), current_term: $('#s-term').value } });
     settings = await api('/api/admin/settings'); toast('Settings saved.');
+  });
+  $('#c-save').onclick = () => guard(async () => {
+    await api('/api/admin/settings', { method: 'PUT', body: { school_address: $('#c-address').value, school_phone: $('#c-phone').value, school_email: $('#c-email').value.trim(), school_whatsapp: $('#c-wa').value } });
+    settings = await api('/api/admin/settings'); toast('Contact details saved.');
   });
   $('#pw').onsubmit = (e) => {
     e.preventDefault();

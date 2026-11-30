@@ -36,6 +36,9 @@ const upload = multer({
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || '';
 const paystackEnabled = () => Boolean(PAYSTACK_SECRET);
+// The simulated checkout exists only for development; it is never available in production.
+const testCheckout = () => !paystackEnabled() && process.env.NODE_ENV !== 'production';
+const paymentMode = () => (paystackEnabled() ? 'paystack' : testCheckout() ? 'test' : 'offline');
 const baseUrl = (req) => process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
 
 // ---------- site info & news ----------
@@ -47,7 +50,11 @@ router.get('/site', (req, res) => {
     terms: S.TERMS,
     classes: S.APPLY_CLASSES,
     fee_items: db.prepare('SELECT name, amount, boarding_only FROM fee_items ORDER BY sort, id').all(),
-    payment_mode: paystackEnabled() ? 'paystack' : 'test',
+    payment_mode: paymentMode(),
+    contact: {
+      address: getSetting('school_address', ''), phone: getSetting('school_phone', ''),
+      email: getSetting('school_email', ''), whatsapp: getSetting('school_whatsapp', ''),
+    },
   });
 });
 
@@ -155,6 +162,9 @@ router.get('/student/fees', requireStudent, (req, res) => {
 router.post('/student/pay', requireStudent, async (req, res) => {
   const { term, session } = req.body;
   if (!validTermSession(term, session)) return res.status(400).json({ error: 'Invalid term or session.' });
+  if (paymentMode() === 'offline') {
+    return res.status(503).json({ error: 'Online payment is not available yet. Please pay at the Bursary or by bank transfer.' });
+  }
   const summary = S.feeSummary(req.student, term, session);
   const amount = Math.round(Number(req.body.amount || summary.outstanding));
   if (summary.outstanding <= 0) return res.status(400).json({ error: 'There is no outstanding balance for this term.' });
@@ -194,7 +204,7 @@ function markPaid(reference) {
 
 // Test-mode checkout (only when no Paystack keys are configured)
 router.get('/payments/test/:ref', requireStudent, (req, res) => {
-  if (paystackEnabled()) return res.status(404).json({ error: 'Test checkout is disabled.' });
+  if (!testCheckout()) return res.status(404).json({ error: 'Test checkout is disabled.' });
   const p = db.prepare('SELECT reference, amount, term, academic_session, status FROM payments WHERE reference = ? AND student_id = ?')
     .get(req.params.ref, req.student.id);
   if (!p) return res.status(404).json({ error: 'Payment not found.' });
@@ -202,7 +212,7 @@ router.get('/payments/test/:ref', requireStudent, (req, res) => {
 });
 
 router.post('/payments/test/:ref', requireStudent, (req, res) => {
-  if (paystackEnabled()) return res.status(404).json({ error: 'Test checkout is disabled.' });
+  if (!testCheckout()) return res.status(404).json({ error: 'Test checkout is disabled.' });
   const p = db.prepare("SELECT * FROM payments WHERE reference = ? AND student_id = ? AND status = 'pending'").get(req.params.ref, req.student.id);
   if (!p) return res.status(404).json({ error: 'Payment not found or already processed.' });
   if (req.body.outcome === 'success') markPaid(p.reference);

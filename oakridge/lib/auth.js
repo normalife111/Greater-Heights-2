@@ -17,7 +17,8 @@ function parseCookies(req) {
 }
 
 function cookieFlags(req, maxAgeSec) {
-  const secure = process.env.COOKIE_SECURE === '1' || req.secure;
+  const forced = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === '1' : process.env.NODE_ENV === 'production';
+  const secure = forced || req.secure;
   return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? '; Secure' : ''}`;
 }
 
