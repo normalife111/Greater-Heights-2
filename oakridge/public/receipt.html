@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Receipt | Oakridge International Academy</title>
+  <link rel="icon" href="/img/logo.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section class="section"><div class="container mid">
+    <div class="card" id="box"><p>Loading receipt…</p></div>
+  </div></section>
+  <script src="/js/common.js"></script>
+  <script>
+    const ref = new URLSearchParams(location.search).get('ref');
+    const box = document.getElementById('box');
+    api(`/api/receipt/${encodeURIComponent(ref)}`).then((r) => {
+      const paid = r.status === 'success';
+      box.innerHTML = `
+        <div class="doc-head"><img src="/img/logo.jpg" alt=""><div><h2>Oakridge International Academy</h2><p>Official School Fees Receipt</p></div></div>
+        ${paid ? '' : `<div class="alert alert-warn">This payment is <strong>${esc(r.status)}</strong>. A receipt is issued once payment is confirmed.</div>`}
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;justify-content:space-between">
+          <dl class="kv" style="flex:1 1 320px">
+            <dt>Transaction Ref</dt><dd><code>${esc(r.reference)}</code></dd>
+            <dt>Student</dt><dd>${esc(r.student.full_name)}</dd>
+            <dt>Student ID</dt><dd>${esc(r.student.student_id)}</dd>
+            <dt>Class</dt><dd>${esc(r.student.class_name)}</dd>
+            <dt>Term / Session</dt><dd>${esc(r.term)}, ${esc(r.session)}</dd>
+            <dt>Payment channel</dt><dd style="text-transform:capitalize">${esc(r.channel === 'test' ? 'Online (test mode)' : r.channel)}</dd>
+            <dt>Date paid</dt><dd>${fmtDate(r.paid_at || r.created_at)}</dd>
+            <dt>Amount paid</dt><dd style="font-size:1.4rem;color:var(--navy)">${naira(r.amount)}</dd>
+            <dt>Balance remaining</dt><dd>${naira(r.balance)}</dd>
+            <dt>Status</dt><dd>${statusBadge(r.status)}</dd>
+          </dl>
+          <div style="text-align:center"><img src="${r.qr}" alt="Verification QR code" width="150" height="150"><p style="font-size:.75rem;color:var(--muted);max-width:150px">Scan to verify this receipt</p></div>
+        </div>
+        <div class="row-actions no-print">
+          ${paid ? '<button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print Receipt</button>' : ''}
+          <a class="btn btn-outline" href="/fees">Back to Fees Portal</a>
+        </div>`;
+    }).catch((err) => { box.innerHTML = `<div class="alert alert-error">${esc(err.message)} Please sign in to the fees portal first.</div><a class="btn btn-primary" href="/fees">Go to Fees Portal</a>`; });
+  </script>
+</body>
+</html>

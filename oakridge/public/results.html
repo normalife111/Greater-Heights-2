@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Result Checker | Oakridge International Academy</title>
+  <link rel="icon" href="/img/logo.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section class="page-hero"><div class="container">
+    <span class="eyebrow">Academics</span>
+    <h1>Result Checker</h1>
+    <p>Enter your Student ID, select the term and session, and use your scratch card PIN.</p>
+  </div></section>
+
+  <section class="section-tight"><div class="container" style="margin-top:-24px">
+    <div class="card narrow no-print" id="form-card">
+      <form id="check-form">
+        <div class="form-grid">
+          <div class="full"><label for="student_id">Student ID</label><input id="student_id" placeholder="e.g. OAK/24/0108" required></div>
+          <div><label for="term">Term</label><select id="term"></select></div>
+          <div><label for="session">Session</label><select id="session"></select></div>
+          <div class="full"><label for="pin">Scratch Card PIN / Access Token</label><input id="pin" placeholder="0000-0000-0000" required inputmode="numeric" autocomplete="off"></div>
+        </div>
+        <div id="msg" class="hidden"></div>
+        <div class="row-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-award"></i> Check Result</button></div>
+      </form>
+    </div>
+
+    <div class="card mid hidden" id="sheet"></div>
+  </div></section>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    api('/api/site').then((s) => {
+      $('term').innerHTML = s.terms.map((t) => `<option ${t === s.current_term ? 'selected' : ''}>${t}</option>`).join('');
+      $('session').innerHTML = sessionOptions(s.current_session);
+    });
+    $('pin').addEventListener('input', (e) => {
+      const d = e.target.value.replace(/\D/g, '').slice(0, 12);
+      e.target.value = d.match(/.{1,4}/g)?.join('-') || '';
+    });
+
+    $('check-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('msg').classList.add('hidden');
+      try {
+        const r = await api('/api/results/check', { method: 'POST', body: {
+          student_id: $('student_id').value, term: $('term').value, session: $('session').value, pin: $('pin').value } });
+        $('sheet').innerHTML = `
+          <div class="doc-head"><img src="/img/logo.jpg" alt=""><div><h2>Oakridge International Academy</h2><p>Student Report Sheet · ${esc(r.term)}, ${esc(r.session)}</p></div></div>
+          <dl class="kv" style="margin-bottom:18px">
+            <dt>Student Name</dt><dd>${esc(r.student.full_name)}</dd>
+            <dt>Student ID</dt><dd>${esc(r.student.student_id)}</dd>
+            <dt>Class</dt><dd>${esc(r.student.class_name)}</dd>
+            ${r.attendance ? `<dt>Attendance</dt><dd>${esc(r.attendance)}</dd>` : ''}
+          </dl>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Subject</th><th class="num">CA (40)</th><th class="num">Exam (60)</th><th class="num">Total</th><th>Grade</th><th class="hide-sm">Remark</th></tr></thead>
+            <tbody>${r.subjects.map((s) => `<tr><td>${esc(s.subject)}</td><td class="num">${s.ca}</td><td class="num">${s.exam}</td>
+              <td class="num"><strong>${s.total}</strong></td><td><strong>${s.grade}</strong></td><td class="hide-sm">${s.remark}</td></tr>`).join('')}</tbody>
+          </table></div>
+          <dl class="kv" style="margin-top:18px">
+            <dt>Total Score</dt><dd>${r.total} / ${r.subjects.length * 100}</dd>
+            <dt>Average</dt><dd>${r.average}% (${r.overall.grade} — ${r.overall.remark})</dd>
+            <dt>Position in Class</dt><dd>${r.position} of ${r.classSize}</dd>
+            ${r.teacher_comment ? `<dt>Class Teacher</dt><dd style="font-weight:400">${esc(r.teacher_comment)}</dd>` : ''}
+            ${r.principal_comment ? `<dt>Principal</dt><dd style="font-weight:400">${esc(r.principal_comment)}</dd>` : ''}
+          </dl>
+          <p style="margin-top:14px;font-size:.85rem;color:var(--muted)" class="no-print">This PIN can be used ${r.pin_uses_left} more time(s).</p>
+          <div class="row-actions no-print">
+            <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Print Result</button>
+            <button class="btn btn-outline" onclick="location.reload()">Check another</button>
+          </div>`;
+        $('form-card').classList.add('hidden');
+        $('sheet').classList.remove('hidden');
+      } catch (err) { showMsg($('msg'), err.message); }
+    });
+  </script>
+</body>
+</html>

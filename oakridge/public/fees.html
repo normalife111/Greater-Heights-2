@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Fees | Oakridge International Academy</title>
+  <link rel="icon" href="/img/logo.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <div id="test-banner" class="test-banner hidden">Payments are in TEST MODE — no real money is charged.</div>
+  <section class="page-hero"><div class="container">
+    <span class="eyebrow">Bursary</span>
+    <h1>School Fees Payment</h1>
+    <p>Sign in with your Student ID to view your balance, pay online and print receipts.</p>
+  </div></section>
+
+  <section class="section-tight"><div class="container" style="margin-top:-24px">
+    <div class="card narrow" id="login-card">
+      <form id="login-form">
+        <div class="form-grid">
+          <div class="full"><label for="student_id">Student ID</label><input id="student_id" placeholder="e.g. OAK/24/0108" required autocomplete="username"></div>
+          <div class="full"><label for="password">Portal Password</label><input id="password" type="password" required autocomplete="current-password"></div>
+        </div>
+        <div id="login-msg" class="hidden"></div>
+        <div class="row-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-right-to-bracket"></i> Sign In</button></div>
+        <p style="margin-top:14px;color:var(--muted);font-size:.9rem">Forgot your password? Contact the Bursary to have it reset.</p>
+      </form>
+    </div>
+
+    <div class="mid hidden" id="portal">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+          <div><span class="eyebrow" id="who-id"></span><h2 id="who-name" style="font-size:1.5rem"></h2><p id="who-class" style="color:var(--muted)"></p></div>
+          <button class="btn btn-outline btn-sm" id="logout"><i class="fas fa-right-from-bracket"></i> Sign out</button>
+        </div>
+        <div class="form-grid" style="margin-top:18px">
+          <div><label for="term">Term</label><select id="term"></select></div>
+          <div><label for="session">Session</label><select id="session"></select></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Fee Breakdown</h3>
+        <div class="table-wrap"><table><thead><tr><th>Item</th><th class="num">Amount</th></tr></thead><tbody id="items"></tbody></table></div>
+        <div id="pay-box" style="margin-top:20px"></div>
+        <div id="pay-msg" class="hidden"></div>
+      </div>
+
+      <div class="card" style="margin-top:20px">
+        <h3 style="margin-bottom:12px">Payment History</h3>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="history"></tbody></table></div>
+      </div>
+    </div>
+  </div></section>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let site;
+
+    async function init() {
+      site = await api('/api/site');
+      if (site.payment_mode === 'test') $('test-banner').classList.remove('hidden');
+      $('term').innerHTML = site.terms.map((t) => `<option ${t === site.current_term ? 'selected' : ''}>${t}</option>`).join('');
+      $('session').innerHTML = sessionOptions(site.current_session);
+      try { showPortal(await api('/api/student/me')); } catch (e) { /* not signed in */ }
+    }
+
+    function showPortal(me) {
+      $('who-id').textContent = me.student_id;
+      $('who-name').textContent = me.full_name;
+      $('who-class').textContent = `${me.class_name} · ${me.boarding ? 'Boarding' : 'Day'} student`;
+      $('login-card').classList.add('hidden');
+      $('portal').classList.remove('hidden');
+      loadFees();
+    }
+
+    async function loadFees() {
+      $('pay-msg').classList.add('hidden');
+      const f = await api(`/api/student/fees?term=${encodeURIComponent($('term').value)}&session=${encodeURIComponent($('session').value)}`);
+      $('items').innerHTML = f.items.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${naira(i.amount)}</td></tr>`).join('') +
+        `<tr class="totals"><td>Total due</td><td class="num">${naira(f.totalDue)}</td></tr>
+         <tr><td>Amount paid</td><td class="num">${naira(f.paid)}</td></tr>
+         <tr class="totals"><td>Outstanding balance</td><td class="num" style="color:${f.outstanding ? 'var(--bad)' : 'var(--ok)'}">${naira(f.outstanding)}</td></tr>`;
+      $('pay-box').innerHTML = f.outstanding > 0 ? `
+        <div class="form-grid">
+          <div><label for="amount">Amount to pay (₦)</label><input id="amount" type="number" min="1000" max="${f.outstanding}" value="${f.outstanding}"></div>
+          <div style="display:flex;align-items:flex-end"><button class="btn btn-gold" id="pay-btn" style="width:100%"><i class="fas fa-lock"></i> Pay ${naira(f.outstanding)}</button></div>
+        </div>` : `<div class="alert alert-ok"><i class="fas fa-circle-check"></i> Fees for ${esc(f.term)}, ${esc(f.session)} are fully paid.</div>`;
+      const amt = $('amount');
+      if (amt) {
+        amt.addEventListener('input', () => { $('pay-btn').innerHTML = `<i class="fas fa-lock"></i> Pay ${naira(amt.value)}`; });
+        $('pay-btn').addEventListener('click', pay);
+      }
+      $('history').innerHTML = f.payments.length ? f.payments.map((p) => `<tr>
+        <td>${fmtDate(p.paid_at || p.created_at)}</td><td><code>${esc(p.reference)}</code></td><td class="num">${naira(p.amount)}</td>
+        <td>${statusBadge(p.status)}</td><td>${p.status === 'success' ? `<a href="/receipt?ref=${encodeURIComponent(p.reference)}">Receipt</a>` : ''}</td></tr>`).join('')
+        : '<tr><td colspan="5" style="color:var(--muted)">No payments for this term yet.</td></tr>';
+    }
+
+    async function pay() {
+      const btn = $('pay-btn');
+      btn.disabled = true;
+      try {
+        const r = await api('/api/student/pay', { method: 'POST', body: { term: $('term').value, session: $('session').value, amount: Number($('amount').value) } });
+        location.href = r.checkout_url;
+      } catch (err) { showMsg($('pay-msg'), err.message); btn.disabled = false; }
+    }
+
+    $('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/student/login', { method: 'POST', body: { student_id: $('student_id').value, password: $('password').value } });
+        showPortal(await api('/api/student/me'));
+      } catch (err) { showMsg($('login-msg'), err.message); }
+    });
+    $('logout').addEventListener('click', async () => { await api('/api/student/logout', { method: 'POST' }); location.reload(); });
+    $('term').addEventListener('change', loadFees);
+    $('session').addEventListener('change', loadFees);
+    init();
+  </script>
+</body>
+</html>

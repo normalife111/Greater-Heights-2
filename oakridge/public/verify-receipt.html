@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify Receipt | Oakridge International Academy</title>
+  <link rel="icon" href="/img/logo.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section class="section"><div class="container narrow">
+    <div class="card" id="box"><p>Verifying…</p></div>
+  </div></section>
+  <script src="/js/common.js"></script>
+  <script>
+    const ref = new URLSearchParams(location.search).get('ref') || '';
+    const box = document.getElementById('box');
+    api(`/api/receipt/${encodeURIComponent(ref)}/verify`).then((r) => {
+      const ok = r.status === 'success';
+      box.innerHTML = `
+        <div style="text-align:center"><i class="fas ${ok ? 'fa-circle-check' : 'fa-circle-exclamation'}" style="font-size:3rem;color:${ok ? 'var(--ok)' : 'var(--warn)'}"></i>
+        <h2 style="margin:10px 0">${ok ? 'Genuine receipt' : 'Payment not confirmed'}</h2></div>
+        <dl class="kv" style="margin-top:12px">
+          <dt>Reference</dt><dd><code>${esc(r.reference)}</code></dd>
+          <dt>Student</dt><dd>${esc(r.student)}</dd>
+          <dt>Term / Session</dt><dd>${esc(r.term)}, ${esc(r.session)}</dd>
+          <dt>Amount</dt><dd>${naira(r.amount)}</dd>
+          <dt>Status</dt><dd>${statusBadge(r.status)}</dd>
+          <dt>Date</dt><dd>${fmtDate(r.paid_at)}</dd>
+        </dl>`;
+    }).catch((err) => { box.innerHTML = `<div class="alert alert-error"><i class="fas fa-triangle-exclamation"></i> ${esc(err.message)}</div>`; });
+  </script>
+</body>
+</html>

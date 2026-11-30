@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admission Status | Oakridge International Academy</title>
+  <link rel="icon" href="/img/logo.jpg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section class="page-hero"><div class="container">
+    <span class="eyebrow">Admissions</span>
+    <h1>Admission Status Checker</h1>
+    <p>Enter your Application Number and the applicant's date of birth.</p>
+  </div></section>
+
+  <section class="section-tight"><div class="container narrow" style="margin-top:-24px">
+    <div class="card">
+      <form id="status-form">
+        <div class="form-grid">
+          <div class="full"><label for="app_no">Application Number</label><input id="app_no" name="app_no" placeholder="e.g. OAK-2026-0041" required></div>
+          <div class="full"><label for="dob">Applicant's Date of Birth</label><input id="dob" name="dob" type="date" required></div>
+        </div>
+        <div id="msg" class="hidden"></div>
+        <div class="row-actions"><button class="btn btn-primary" type="submit"><i class="fas fa-magnifying-glass"></i> Check Status</button></div>
+      </form>
+    </div>
+
+    <div class="card hidden" id="result" style="margin-top:20px"></div>
+  </div></section>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const form = document.getElementById('status-form');
+    const msg = document.getElementById('msg');
+    const out = document.getElementById('result');
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('app_no')) form.app_no.value = qs.get('app_no');
+
+    const blurb = {
+      'Under Review': 'Your application is being reviewed by the Admissions Office. Please check back soon.',
+      'Invited for Exam': 'Congratulations! You have been invited to sit the entrance examination.',
+      Admitted: 'Congratulations! An offer of admission has been made. Download your admission letter below.',
+      'Not Admitted': 'Thank you for your interest in Oakridge. Unfortunately we are unable to offer admission at this time.',
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.classList.add('hidden'); out.classList.add('hidden');
+      try {
+        const a = await api('/api/admissions/status', { method: 'POST', body: { app_no: form.app_no.value, dob: form.dob.value } });
+        const letter = `/api/admissions/letter?app_no=${encodeURIComponent(a.app_no)}&dob=${encodeURIComponent(form.dob.value)}`;
+        out.innerHTML = `
+          <span class="eyebrow">Application ${esc(a.app_no)}</span>
+          <div class="status-big">${statusBadge(a.status)}</div>
+          <p>${esc(blurb[a.status] || '')}</p>
+          ${a.status === 'Invited for Exam' && a.exam_date ? `<div class="alert alert-info"><strong>Exam date:</strong> ${fmtDate(a.exam_date)} — Main Auditorium, 8:00 AM.</div>` : ''}
+          ${a.note ? `<div class="alert alert-info">${esc(a.note)}</div>` : ''}
+          <dl class="kv" style="margin-top:16px">
+            <dt>Applicant</dt><dd>${esc(a.full_name)}</dd>
+            <dt>Class</dt><dd>${esc(a.class_applying)}</dd>
+            <dt>Session</dt><dd>${esc(a.academic_session)}</dd>
+          </dl>
+          ${a.letter_available ? `<div class="row-actions"><a class="btn btn-gold" href="${letter}"><i class="fas fa-file-pdf"></i> Download Admission Letter</a></div>` : ''}`;
+        out.classList.remove('hidden');
+      } catch (err) { showMsg(msg, err.message); }
+    });
+  </script>
+</body>
+</html>

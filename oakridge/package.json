@@ -1,0 +1,21 @@
+{
+  "name": "oakridge-international-academy",
+  "version": "1.0.0",
+  "description": "Oakridge International Academy website with admissions, fees, results portals and admin panel",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4"
+  }
+}

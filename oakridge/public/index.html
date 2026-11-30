@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oakridge International Academy</title>
+  <meta name="description" content="Oakridge International Academy — co-educational day and boarding secondary school in Lagos combining the Nigerian National Curriculum with Cambridge IGCSE.">
+  <link rel="icon" href="/img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <section class="hero" style="background-image:url('/img/campus-students.jpg')">
+    <div class="container">
+      <span class="eyebrow">Day &amp; Boarding · JSS 1 – SS 3</span>
+      <h1>Academic distinction, strong character, digital confidence.</h1>
+      <p>Combining the Nigerian National Curriculum with the Cambridge IGCSE framework, we prepare students for global leadership.</p>
+      <div class="hero-actions">
+        <a href="/apply" class="btn btn-gold">Apply for 2026/2027</a>
+        <a href="#portals" class="btn btn-outline">Parent &amp; Student Portals</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container split">
+      <div>
+        <span class="eyebrow">About Us</span>
+        <h2>A school built for the world your child will lead.</h2>
+        <p class="lead">Oakridge International Academy is a co-educational day and boarding secondary school dedicated to academic distinction, character development, and digital innovation. Combining the Nigerian National Curriculum with the Cambridge IGCSE framework, we prepare students from JSS 1 to SS 3 for global leadership.</p>
+        <div class="pill-row">
+          <span class="pill">Cambridge IGCSE</span>
+          <span class="pill">Nigerian National Curriculum</span>
+          <span class="pill">Day &amp; Boarding</span>
+          <span class="pill">STEM &amp; Robotics</span>
+        </div>
+      </div>
+      <img src="/img/campus-building.jpg" alt="Oakridge campus administration wing and lawns">
+    </div>
+  </section>
+
+  <section class="section" id="programs" style="background:#fff">
+    <div class="container">
+      <span class="eyebrow">Academic Programs</span>
+      <h2>Junior and Senior Secondary</h2>
+      <p class="lead">A broad junior foundation, followed by three senior tracks that let each student go deep where their strengths lie.</p>
+      <div class="programs">
+        <div class="program">
+          <div class="level">JSS 1 – JSS 3</div>
+          <h3>Junior Secondary</h3>
+          <ul><li>Mathematics</li><li>English Language</li><li>Basic Science &amp; Technology</li><li>Business Studies</li><li>Civic Education</li><li>Computer Studies</li><li>French</li></ul>
+        </div>
+        <div class="program">
+          <div class="level">SS 1 – SS 3</div>
+          <h3>Science Track</h3>
+          <ul><li>Physics</li><li>Chemistry</li><li>Biology</li><li>Further Mathematics</li><li>Technical Drawing</li></ul>
+        </div>
+        <div class="program">
+          <div class="level">SS 1 – SS 3</div>
+          <h3>Commercial Track</h3>
+          <ul><li>Financial Accounting</li><li>Commerce</li><li>Economics</li><li>Government</li></ul>
+        </div>
+        <div class="program">
+          <div class="level">SS 1 – SS 3</div>
+          <h3>Arts &amp; Humanities Track</h3>
+          <ul><li>Literature-in-English</li><li>Government</li><li>CRS / IRS</li><li>Visual Arts</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="news">
+    <div class="container">
+      <span class="eyebrow">News &amp; Announcements</span>
+      <h2>What's happening at Oakridge</h2>
+      <div class="news-list" id="news-list"><p class="lead">Loading news…</p></div>
+    </div>
+  </section>
+
+  <section class="section" style="background:#fff">
+    <div class="container">
+      <span class="eyebrow">Campus Life</span>
+      <h2>Learning by doing</h2>
+      <div class="gallery">
+        <img src="/img/science-lab.jpg" alt="Students conducting experiments in the science laboratory">
+        <img src="/img/campus-students.jpg" alt="Students walking across campus">
+        <img src="/img/campus-building.jpg" alt="Senior secondary block and administration wing">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="portals">
+    <div class="container">
+      <span class="eyebrow">Online Portals</span>
+      <h2>Everything parents and students need</h2>
+      <div class="portal-grid">
+        <a class="portal" href="/apply"><i class="fas fa-file-signature"></i><strong>Online Admission</strong><span>Apply for JSS 1, JSS 2, SS 1 or SS 2.</span></a>
+        <a class="portal" href="/admission-status"><i class="fas fa-magnifying-glass"></i><strong>Admission Status</strong><span>Track your application and download your letter.</span></a>
+        <a class="portal" href="/fees"><i class="fas fa-credit-card"></i><strong>School Fees</strong><span>View balances, pay online and print receipts.</span></a>
+        <a class="portal" href="/results"><i class="fas fa-award"></i><strong>Result Checker</strong><span>Check term results with your scratch card PIN.</span></a>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/common.js"></script>
+  <script>
+    api('/api/news').then((items) => {
+      const el = document.getElementById('news-list');
+      el.innerHTML = items.length ? items.slice(0, 6).map((n) => `
+        <article class="news-item"><time>${fmtDate(n.published_on)}</time><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></article>`).join('')
+        : '<p class="lead">No announcements yet.</p>';
+    }).catch(() => { document.getElementById('news-list').innerHTML = '<p class="lead">News is unavailable right now.</p>'; });
+  </script>
+</body>
+</html>
