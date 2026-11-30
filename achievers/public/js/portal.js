@@ -109,7 +109,7 @@ function shell(active) {
   return $('#view');
 }
 
-async function refreshMe() { try { state.me = await api('/api/parent/me'); state.child = state.me.children.find((c) => c.id === state.child?.id) || state.me.children[0] || null; } catch (e) { /* keep */ } }
+async function refreshMe() { try { state.me = await api('/api/parent/me'); state.child = state.me.children.find((c) => c.id === state.child?.id) || state.me.children[0] || null; } catch (e) { if (e.status === 401) state.me = null; } }
 
 function noChildren(view) {
   view.innerHTML = '<div class="card"><h2>No children linked yet</h2><p class="muted" style="margin-top:6px">Your account isn\'t linked to a pupil yet. Please contact the school office.</p></div>';
@@ -250,6 +250,8 @@ async function route() {
   if (!state.me) return renderLogin();
   const h = location.hash.slice(1) || 'home';
   const tab = h.startsWith('thread-') ? 'messages' : (views[h] ? h : 'home');
+  await refreshMe(); // keep alert and message counts current
+  if (!state.me) return renderLogin();
   const view = shell(tab);
   view.innerHTML = '<p class="empty">Loading…</p>';
   try {
