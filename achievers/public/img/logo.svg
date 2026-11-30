@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Achievers College crest">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b8fe0"/>
+      <stop offset="1" stop-color="#8fd0ff"/>
+    </linearGradient>
+    <clipPath id="clip"><path d="M256 128 L358 162 L358 256 C358 322 310 364 256 386 C202 364 154 322 154 256 L154 162 Z"/></clipPath>
+    <path id="ring-top" d="M 86 256 A 170 170 0 0 1 426 256"/>
+    <path id="ring-bottom" d="M 70 262 A 186 186 0 0 0 442 262"/>
+  </defs>
+  <circle cx="256" cy="256" r="248" fill="#0d2a57"/>
+  <circle cx="256" cy="256" r="236" fill="none" stroke="#f3b62b" stroke-width="6"/>
+  <circle cx="256" cy="256" r="150" fill="#fff"/>
+  <text font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="700" letter-spacing="6" fill="#fff">
+    <textPath href="#ring-top" startOffset="50%" text-anchor="middle">ACHIEVERS</textPath>
+  </text>
+  <text font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="8" fill="#f3b62b">
+    <textPath href="#ring-bottom" startOffset="50%" text-anchor="middle">COLLEGE · LAGOS</textPath>
+  </text>
+  <circle cx="74" cy="256" r="8" fill="#f3b62b"/>
+  <circle cx="438" cy="256" r="8" fill="#f3b62b"/>
+  <!-- shield -->
+  <path d="M256 128 L358 162 L358 256 C358 322 310 364 256 386 C202 364 154 322 154 256 L154 162 Z" fill="url(#sky)" stroke="#0d2a57" stroke-width="8" stroke-linejoin="round"/>
+  <g clip-path="url(#clip)">
+  <!-- clouds -->
+  <path d="M170 300 c10-16 34-16 42-2 c10-12 32-8 34 8 c14 0 22 10 20 20 h-104 c-6-12 0-24 8-26 z" fill="#fff" opacity=".95"/>
+  <path d="M276 318 c8-12 26-12 32 0 c8-8 24-4 24 8 h-62 c0-4 2-6 6-8 z" fill="#fff" opacity=".9"/>
+  <path d="M150 330 h220 v70 h-220 z" fill="#fff"/>
+  </g>
+  <path d="M256 128 L358 162 L358 256 C358 322 310 364 256 386 C202 364 154 322 154 256 L154 162 Z" fill="none" stroke="#0d2a57" stroke-width="8" stroke-linejoin="round"/>
+  <!-- rising arrow -->
+  <path d="M256 172 L292 222 L270 222 L270 300 L242 300 L242 222 L220 222 Z" fill="#0d2a57"/>
+  <!-- star -->
+  <path d="M256 140 l7.6 15.4 17 2.5 -12.3 12 2.9 16.9 -15.2-8 -15.2 8 2.9-16.9 -12.3-12 17-2.5z" fill="#f3b62b" stroke="#0d2a57" stroke-width="3"/>
+</svg>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Achievers College, Morogbo, Lagos</title>
+  <meta name="description" content="Achievers College is a primary and secondary school in Morogbo, Lagos. The sky is the starting point.">
+  <meta name="theme-color" content="#0d2a57">
+  <link rel="icon" href="/img/icon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .wrap { max-width: 1160px; margin-inline: auto; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+    header.site { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 70px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand img { width: 46px; height: 46px; }
+    .brand b { font-family: var(--display); font-size: 1.15rem; color: var(--navy); display: block; line-height: 1.1; }
+    .brand small { color: var(--muted); font-size: .74rem; font-weight: 600; }
+    nav.main { display: flex; gap: 4px; align-items: center; }
+    nav.main a { padding: 8px 12px; border-radius: 10px; color: var(--ink); font-weight: 600; text-decoration: none; }
+    nav.main a:hover { background: var(--sky-soft); }
+    .menu-btn { display: none; }
+    @media (max-width: 860px) {
+      nav.main { display: none; position: absolute; top: 70px; left: 0; right: 0; flex-direction: column; align-items: stretch; background: #fff; padding: 10px 18px 16px; border-bottom: 1px solid var(--line); box-shadow: var(--shadow); }
+      nav.main.open { display: flex; }
+      .menu-btn { display: inline-flex; }
+    }
+    .hero { position: relative; overflow: hidden; color: #fff; background: linear-gradient(180deg, #0d2a57 0%, #163b75 46%, #2b8fe0 100%); }
+    .hero .wrap { display: grid; grid-template-columns: 1.2fr .8fr; gap: 36px; align-items: center; padding-block: 64px 96px; position: relative; z-index: 1; }
+    .hero h1 { color: #fff; font-size: clamp(2.2rem, 6vw, 4.2rem); font-weight: 800; }
+    .hero h1 em { font-style: normal; color: var(--gold); }
+    .hero p.lead { font-size: 1.1rem; color: #dce9fb; max-width: 560px; margin: 16px 0 26px; }
+    .hero .crest { width: min(320px, 70vw); margin-inline: auto; filter: drop-shadow(0 18px 40px rgba(0,0,0,.35)); }
+    .clouds { position: absolute; left: 0; right: 0; bottom: -2px; height: 90px; z-index: 0; }
+    @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; text-align: center; padding-block: 40px 90px; } .hero p.lead { margin-inline: auto; } .hero .row { justify-content: center; } .hero .crest { width: 200px; order: -1; } }
+    section.band { padding-block: 64px; }
+    section.band h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); margin: 6px 0 12px; }
+    .lead2 { color: var(--muted); max-width: 680px; font-size: 1.02rem; }
+    .levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
+    @media (max-width: 860px) { .levels { grid-template-columns: 1fr; } }
+    .level { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; border-top: 5px solid var(--sky); }
+    .level:nth-child(2) { border-top-color: var(--gold); }
+    .level:nth-child(3) { border-top-color: var(--navy); }
+    .level h3 { font-size: 1.25rem; margin: 4px 0 8px; }
+    .level ul { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+    .level li { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px; font-size: .82rem; }
+    .portal-band { background: var(--navy); color: #fff; }
+    .portal-band h2 { color: #fff; }
+    .portal-band .lead2 { color: #c9d8ef; }
+    .features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+    @media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+    .feature { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 18px; }
+    .feature b { display: block; font-family: var(--display); font-size: 1.08rem; color: var(--gold); margin-bottom: 4px; }
+    .feature span { color: #d6e2f5; font-size: .93rem; }
+    .portal-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+    @media (max-width: 860px) { .portal-grid { grid-template-columns: 1fr; } }
+    .phone { width: 260px; margin-inline: auto; border-radius: 34px; background: #0a1730; padding: 10px; box-shadow: 0 30px 60px rgba(0,0,0,.4); }
+    .phone .screen { border-radius: 26px; overflow: hidden; background: var(--bg); height: 480px; color: var(--ink); font-size: 12px; }
+    .phone .ph-top { background: #fff; padding: 12px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+    .phone .ph-top img { width: 26px; }
+    .phone .ph-card { margin: 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .phone .ph-hero { margin: 10px; border-radius: 14px; padding: 14px; color: #fff; background: linear-gradient(135deg, var(--navy), var(--sky)); }
+    .contact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+    @media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } }
+    .contact-grid .card p { margin-top: 6px; }
+    footer.site { background: #081b39; color: #a9bad6; padding-block: 28px calc(28px + env(safe-area-inset-bottom, 0px)); font-size: .88rem; }
+    footer.site a { color: #dce9fb; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/img/logo-256.png" alt="Achievers College crest"><span><b>Achievers College</b><small>Primary &amp; Secondary · Morogbo, Lagos</small></span></a>
+      <button class="btn btn-ghost btn-sm menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="main" id="nav">
+        <a href="#about">About</a><a href="#academics">Academics</a><a href="#portal">Parent Portal</a><a href="#contact">Contact</a>
+        <a class="btn btn-sm" href="/portal/" style="color:#fff">Parent login</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow" style="color:var(--gold)">Primary &amp; Secondary School · Lagos</span>
+        <h1>The sky is the <em>starting point.</em></h1>
+        <p class="lead">At Achievers College we teach every child to aim high, from Primary 1 to SS 3, and we keep parents close to their child's progress every day.</p>
+        <div class="row"><a class="btn btn-gold" href="#contact">Enquire about admission</a><a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" href="/portal/">Open the parent portal</a></div>
+      </div>
+      <img class="crest" src="/img/logo.svg" alt="">
+    </div>
+    <svg class="clouds" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path fill="#f4f7fb" d="M0 60 C120 20 220 20 300 50 C380 10 520 10 600 48 C700 14 820 18 900 52 C980 16 1120 12 1200 50 C1280 24 1380 26 1440 46 L1440 90 L0 90 Z"/></svg>
+  </section>
+
+  <section class="band" id="about">
+    <div class="wrap">
+      <span class="eyebrow">About us</span>
+      <h2>A school where children learn to aim high</h2>
+      <p class="lead2">Achievers College is a primary and secondary school at 11, Joseph Ajayi, Morogbo, Lagos. Our motto, <strong>"The sky is the starting point"</strong>, is the promise we make to every pupil: whatever they achieve with us is only the beginning.</p>
+      <p class="lead2" style="margin-top:12px">We follow the Nigerian National Curriculum, keep parents informed through our online portal, and are led by our Principal, <strong>Odunski Babalola</strong>.</p>
+    </div>
+  </section>
+
+  <section class="band" id="academics" style="background:#fff">
+    <div class="wrap">
+      <span class="eyebrow">Academics</span>
+      <h2>From Primary 1 to SS 3</h2>
+      <p class="lead2">A strong foundation in the primary years, a broad junior secondary programme, and senior secondary classes that prepare students for WAEC and NECO.</p>
+      <div class="levels">
+        <div class="level"><span class="eyebrow">Primary 1 – 6</span><h3>Primary School</h3><p class="muted">Reading, numeracy and curiosity, built one step at a time.</p>
+          <ul><li>English Language</li><li>Mathematics</li><li>Basic Science</li><li>Basic Technology</li><li>Social Studies</li><li>Computer Studies</li><li>Verbal &amp; Quantitative Reasoning</li></ul></div>
+        <div class="level"><span class="eyebrow">JSS 1 – 3</span><h3>Junior Secondary</h3><p class="muted">A broad programme leading to the Basic Education Certificate Examination.</p>
+          <ul><li>English Language</li><li>Mathematics</li><li>Basic Science</li><li>Business Studies</li><li>Civic Education</li><li>Agricultural Science</li><li>French</li></ul></div>
+        <div class="level"><span class="eyebrow">SS 1 – 3</span><h3>Senior Secondary</h3><p class="muted">Science, commercial and arts subjects for WAEC and NECO.</p>
+          <ul><li>Physics</li><li>Chemistry</li><li>Biology</li><li>Economics</li><li>Government</li><li>Literature in English</li><li>Financial Accounting</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band portal-band" id="portal">
+    <div class="wrap portal-grid">
+      <div>
+        <span class="eyebrow" style="color:var(--gold)">Parent portal</span>
+        <h2>Your child's school day, right on your phone</h2>
+        <p class="lead2">Every parent gets a login for the Achievers College portal. Add it to your phone's home screen and it works like an app.</p>
+        <div class="features">
+          <div class="feature"><b>Attendance</b><span>See every day's attendance, and get an alert if your child is absent, late or sick.</span></div>
+          <div class="feature"><b>Report cards</b><span>Read each term's report card as soon as the principal publishes it.</span></div>
+          <div class="feature"><b>Messages</b><span>Get notices from the school and reply to teachers inside the portal.</span></div>
+          <div class="feature"><b>WhatsApp</b><span>Chat with the school office on WhatsApp with one tap.</span></div>
+        </div>
+        <div class="row" style="margin-top:22px"><a class="btn btn-gold" href="/portal/">Parent login</a><span style="color:#c9d8ef" class="small">Don't have your login yet? Ask the school office.</span></div>
+      </div>
+      <div class="phone" aria-hidden="true"><div class="screen">
+        <div class="ph-top"><img src="/img/logo-256.png" alt=""><b style="font-family:var(--display);color:var(--navy)">Achievers College</b></div>
+        <div class="ph-hero"><div style="opacity:.8;font-size:10px;letter-spacing:.1em">TODAY</div><div style="font-size:16px;font-weight:800;margin-top:4px">Tolu is in school</div><div style="opacity:.85">Marked present at 8:05am</div></div>
+        <div class="ph-card"><b>Report card</b><div class="muted">First Term report is ready</div></div>
+        <div class="ph-card"><b>Attendance this term</b><div class="muted">42 of 45 days present</div></div>
+        <div class="ph-card"><b>Messages</b><div class="muted">Mid-term break: school resumes Monday</div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="band" id="contact">
+    <div class="wrap">
+      <span class="eyebrow">Contact &amp; admissions</span>
+      <h2>Visit us or get in touch</h2>
+      <p class="lead2">For admission enquiries, school visits or anything else, call, email or message us on WhatsApp.</p>
+      <div class="contact-grid">
+        <div class="card"><h3>Address</h3><p id="c-address">11, Joseph Ajayi, Morogbo, Lagos.</p><p><a id="c-map" href="https://www.google.com/maps/search/?api=1&query=11+Joseph+Ajayi+Morogbo+Lagos" target="_blank" rel="noopener">Open in Google Maps</a></p></div>
+        <div class="card"><h3>Phone &amp; email</h3><p id="c-phones"><a href="tel:08108280481">0810 828 0481</a><br><a href="tel:08067348122">0806 734 8122</a></p><p><a id="c-email" href="mailto:achievers62@gmail.com">achievers62@gmail.com</a></p></div>
+        <div class="card"><h3>WhatsApp</h3><p>Chat with the school office.</p><p><a class="btn btn-sm" id="c-wa" style="background:#25d366" href="https://wa.me/2348108280481" target="_blank" rel="noopener">Chat on WhatsApp</a></p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site">
+    <div class="wrap spread">
+      <span>© <span id="year">2026</span> Achievers College. The sky is the starting point.</span>
+      <span><a href="/portal/">Parent portal</a> · <a href="/staff/">Staff login</a></span>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const nav = document.getElementById('nav'); const mb = document.querySelector('.menu-btn');
+    mb.onclick = () => mb.setAttribute('aria-expanded', nav.classList.toggle('open'));
+    nav.addEventListener('click', (e) => { if (e.target.tagName === 'A') nav.classList.remove('open'); });
+    // keep contact details in step with the staff panel settings
+    fetch('/api/site').then((r) => r.json()).then((s) => {
+      const esc = (x) => String(x || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      if (s.address) { document.getElementById('c-address').textContent = s.address; document.getElementById('c-map').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address); }
+      if (s.phones) document.getElementById('c-phones').innerHTML = s.phones.split(',').map((p) => p.trim()).filter(Boolean).map((p) => `<a href="tel:${esc(p.replace(/\s/g, ''))}">${esc(p)}</a>`).join('<br>');
+      if (s.email) { const e = document.getElementById('c-email'); e.textContent = s.email; e.href = 'mailto:' + s.email; }
+      if (s.whatsapp) document.getElementById('c-wa').href = 'https://wa.me/' + s.whatsapp;
+    }).catch(() => {});
+  </script>
+</body>
+</html>
