@@ -1,0 +1,27 @@
+# Oakridge International Academy on Render. Render reads blueprints from the repository root,
+# so to use this one, copy it to the root as render.yaml (it replaces the Achievers one) or create the service by hand.
+services:
+  - type: web
+    name: oakridge-academy
+    runtime: docker
+    dockerContext: ./oakridge
+    dockerfilePath: ./oakridge/Dockerfile
+    plan: starter            # a paid plan is needed for a persistent disk
+    healthCheckPath: /healthz
+    disk:
+      name: oakridge-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false

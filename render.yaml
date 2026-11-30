@@ -1,27 +1,25 @@
-# One-click setup on Render (https://render.com): New > Blueprint > pick this repository.
-# Render asks for the values marked sync: false when you create the service.
+# Achievers College on Render: New > Blueprint > pick this repository and branch > Apply.
+# Render creates the web service, a 1 GB data disk, and a random admin password
+# (see the service's Environment tab, ADMIN_PASSWORD).
 services:
   - type: web
-    name: oakridge-academy
+    name: achievers-college
     runtime: docker
-    dockerContext: ./oakridge
-    dockerfilePath: ./oakridge/Dockerfile
-    plan: starter            # a paid plan is needed for a persistent disk
+    dockerContext: ./achievers
+    dockerfilePath: ./achievers/Dockerfile
+    region: frankfurt
+    plan: starter
     healthCheckPath: /healthz
     disk:
-      name: oakridge-data
+      name: achievers-data
       mountPath: /data
-      sizeGB: 5
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATA_DIR
         value: /data
       - key: ADMIN_USERNAME
-        sync: false
+        value: admin
       - key: ADMIN_PASSWORD
-        sync: false
-      - key: PAYSTACK_SECRET_KEY
-        sync: false
-      - key: PUBLIC_URL
-        sync: false
+        generateValue: true

@@ -73,8 +73,10 @@ docker build -t achievers .
 docker run -d -p 3000:3000 -v achievers-data:/data -e ADMIN_PASSWORD='a-strong-password' achievers
 ```
 
-**Render:** New → Web Service → this repository, Runtime *Docker*, Root directory `achievers`, add a Disk mounted at
-`/data`, health check path `/healthz`, and the environment variables from `.env.example`.
+**Render (easiest):** the repository's top-level `render.yaml` sets everything up. In Render choose **New → Blueprint**,
+pick this repository and branch, and click **Apply**. Render creates the web service (Starter plan, Frankfurt), a 1 GB disk
+at `/data`, and a random administrator password. Sign in at `/staff/` with username `admin` and the password shown under
+the service's **Environment** tab (`ADMIN_PASSWORD`), then change it in the staff panel (Change password).
 
 Put it behind HTTPS and point the school's domain at it. Parents can only install the portal as an app over HTTPS.
 

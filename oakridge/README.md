@@ -32,7 +32,7 @@ whenever the server restarts. Ordinary static web hosting can't run it.
 
 ### Option A: Render (simplest)
 
-The repository includes `render.yaml` (at its top level). In Render choose **New → Blueprint**, select this repository, and fill in
+`oakridge/render.yaml` is a Render blueprint for this site. Copy it to the repository root as `render.yaml`, then in Render choose **New → Blueprint**, select this repository, and fill in
 the values it asks for. It creates the web service with a 5 GB disk mounted at `/data`. A paid instance is needed
 for the persistent disk. Then add the school's domain under the service's Settings → Custom Domains.
 
