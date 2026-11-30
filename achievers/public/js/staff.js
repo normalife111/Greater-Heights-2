@@ -107,7 +107,7 @@ const views = {};
 views.dashboard = async () => {
   const d = await api('/api/staff/dashboard');
   const myClasses = me.classes.filter((c) => c.is_class_teacher);
-  main.innerHTML = head(`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${esc(me.name.split(' ').slice(-1)[0])}`, `${esc(d.term)}, ${esc(d.session)} · ${fmtDate(d.today, { weekday: 'long', day: 'numeric', month: 'long' })}`)
+  main.innerHTML = head(`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${esc(me.name)}`, `${esc(d.term)}, ${esc(d.session)} · ${fmtDate(d.today, { weekday: 'long', day: 'numeric', month: 'long' })}`)
     + (me.must_change ? '' : '')
     + `${has('admin') && !d.whatsapp ? '<div class="alert alert-info" style="margin-bottom:16px">Parents get alerts inside the portal. WhatsApp alerts start once the school\'s WhatsApp Business account is connected (see the README).</div>' : ''}
     <div class="tiles">
