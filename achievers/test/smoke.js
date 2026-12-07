@@ -25,6 +25,7 @@ function client(base) {
 }
 
 (async () => {
+  await app.ready;
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   const login = async (who, pw = 'Teacher@2026') => { const c = client(base); const r = await c('POST', '/api/staff/login', { username: who, password: pw }); assert.equal(r.status, 200, who); return c; };
@@ -46,7 +47,7 @@ function client(base) {
   r = await parent('GET', `/api/parent/children/${tolu.id}/report?session=2026/2027&term=First Term`); assert.equal(r.status, 200); assert.equal(r.data.subjects.length, 12); assert.equal(r.data.student.class_name, 'Primary 6');
   r = await parent('GET', `/api/parent/children/${kunle.id}/reports`); assert.equal(r.data.reports.length, 0, 'JSS 2 not published');
   r = await parent('GET', `/api/parent/children/${kunle.id}/report?session=2026/2027&term=First Term`); assert.equal(r.status, 404);
-  const other = db.prepare("SELECT id FROM students WHERE admission_no = 'ACH/2021/022'").get().id;
+  const other = (await db.prepare("SELECT id FROM students WHERE admission_no = 'ACH/2021/022'").get()).id;
   r = await parent('GET', `/api/parent/children/${other}/attendance`); assert.equal(r.status, 404, "can't see another family's child");
 
   // parent starts a conversation; class teacher sees it, other teacher doesn't
@@ -60,8 +61,8 @@ function client(base) {
   r = await parent('POST', `/api/parent/threads/${threadId}/messages`, { body: 'Thanks!' }); assert.equal(r.status, 201);
 
   // attendance: class teacher only, alerts to parents for non-present
-  const p6Class = db.prepare("SELECT id FROM classes WHERE name = 'Primary 6'").get().id;
-  const jssClass = db.prepare("SELECT id FROM classes WHERE name = 'JSS 2'").get().id;
+  const p6Class = (await db.prepare("SELECT id FROM classes WHERE name = 'Primary 6'").get()).id;
+  const jssClass = (await db.prepare("SELECT id FROM classes WHERE name = 'JSS 2'").get()).id;
   const today = new Date().toISOString().slice(0, 10);
   r = await jss('PUT', '/api/staff/attendance', { class_id: p6Class, date: today, entries: [] }); assert.equal(r.status, 403);
   r = await p6('GET', `/api/staff/attendance?class_id=${p6Class}&date=${today}`); assert.equal(r.data.students.length, 4); assert.equal(r.data.can_edit, true);
@@ -76,13 +77,13 @@ function client(base) {
   const maths = await login('imusa');
   r = await maths('GET', '/api/staff/score-sheets'); assert.equal(r.data.length, 2); assert.ok(r.data.every((s) => s.subject === 'Mathematics'));
   const jssMaths = r.data.find((s) => s.class_id === jssClass);
-  const jssEnglish = db.prepare("SELECT id FROM subjects WHERE name = 'English Language' AND level = 'junior'").get().id;
+  const jssEnglish = (await db.prepare("SELECT id FROM subjects WHERE name = 'English Language' AND level = 'junior'").get()).id;
   r = await maths('GET', `/api/staff/scores?class_id=${jssClass}&subject_id=${jssMaths.subject_id}`); assert.equal(r.data.can_edit, true);
   const kunleRow = { student_id: kunle.id, ca1: 18, ca2: 17, exam: 55 };
   r = await maths('PUT', '/api/staff/scores', { class_id: jssClass, subject_id: jssMaths.subject_id, session: '2026/2027', term: 'First Term', rows: [{ ...kunleRow, exam: 61 }] }); assert.equal(r.status, 400);
   r = await maths('PUT', '/api/staff/scores', { class_id: jssClass, subject_id: jssMaths.subject_id, session: '2026/2027', term: 'First Term', rows: [kunleRow] }); assert.equal(r.status, 200);
   r = await maths('PUT', '/api/staff/scores', { class_id: jssClass, subject_id: jssEnglish, session: '2026/2027', term: 'First Term', rows: [kunleRow] }); assert.equal(r.status, 403);
-  r = await maths('PUT', '/api/staff/scores', { class_id: p6Class, subject_id: db.prepare("SELECT id FROM subjects WHERE name = 'Mathematics' AND level = 'primary'").get().id, session: '2026/2027', term: 'First Term', rows: [] });
+  r = await maths('PUT', '/api/staff/scores', { class_id: p6Class, subject_id: (await db.prepare("SELECT id FROM subjects WHERE name = 'Mathematics' AND level = 'primary'").get()).id, session: '2026/2027', term: 'First Term', rows: [] });
   assert.equal(r.status, 400, 'Primary 6 is published, so scores are locked');
 
   // report cards: class teacher comments, principal comments and publishes, parents alerted
@@ -100,14 +101,14 @@ function client(base) {
   r = await jss('PUT', `/api/staff/reports/student/${kunle.id}/remarks`, { session: '2026/2027', term: 'First Term', teacher_comment: 'change' }); assert.equal(r.status, 400, 'locked after publishing');
 
   // senior grading uses WAEC scale
-  const ss1 = db.prepare("SELECT id FROM classes WHERE name = 'SS 1'").get().id;
+  const ss1 = (await db.prepare("SELECT id FROM classes WHERE name = 'SS 1'").get()).id;
   const desk = await login('frontdesk');
   r = await desk('POST', '/api/staff/students', { admission_no: 'ach/2025/100', surname: 'Okoro', other_names: 'Daniel', gender: 'm', class_id: ss1,
     parents: [{ name: 'Mrs Okoro', phone: '08099990000' }, { phone: '0803-000-0001' }] });
   assert.equal(r.status, 201); assert.equal(r.data.parents.length, 2); assert.equal(r.data.parents[0].created, true); assert.equal(r.data.parents[1].created, false, 'existing parent reused');
   const daniel = r.data.id;
   r = await parent('GET', '/api/parent/me'); assert.equal(r.data.children.length, 3, 'sibling linked by phone');
-  const phy = db.prepare("SELECT id FROM subjects WHERE name = 'Physics' AND level = 'senior'").get().id;
+  const phy = (await db.prepare("SELECT id FROM subjects WHERE name = 'Physics' AND level = 'senior'").get()).id;
   r = await admin('PUT', '/api/staff/scores', { class_id: ss1, subject_id: phy, session: '2026/2027', term: 'First Term', rows: [{ student_id: daniel, ca1: 15, ca2: 15, exam: 42 }] }); assert.equal(r.status, 200);
   r = await admin('GET', `/api/staff/reports/student/${daniel}?session=2026/2027&term=First Term`); assert.equal(r.data.subjects[0].grade, 'B2');
 
@@ -120,9 +121,9 @@ function client(base) {
   // CSV import with a bad row rolls back everything
   const csv = 'admission_number,surname,other_names,gender,date_of_birth,class,parent_name,parent_phone\nACH/2025/200,Bello,Amina,Female,02/05/2016,Primary 5,Mr Bello,08011112222\nACH/2025/201,Ade,Tunde,Male,,Primary 99,Mrs Ade,08011113333';
   r = await desk('POST', '/api/staff/students/import', { csv }); assert.equal(r.status, 400); assert.equal(r.data.errors.length, 1);
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM students WHERE admission_no = 'ACH/2025/200'").get().n, 0);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM students WHERE admission_no = 'ACH/2025/200'").get()).n, 0);
   r = await desk('POST', '/api/staff/students/import', { csv: csv.replace('Primary 99', 'Primary 4') }); assert.equal(r.data.added, 2); assert.equal(r.data.parents.length, 2);
-  assert.equal(db.prepare("SELECT dob FROM students WHERE admission_no = 'ACH/2025/200'").get().dob, '2016-05-02');
+  assert.equal((await db.prepare("SELECT dob FROM students WHERE admission_no = 'ACH/2025/200'").get()).dob, '2016-05-02');
 
   // messages to a class: one private thread per parent; teachers limited to their classes
   r = await p6('POST', '/api/staff/messages', { to: 'class', class_id: jssClass, subject: 'x', body: 'y' }); assert.equal(r.status, 403);
@@ -138,15 +139,16 @@ function client(base) {
   assert.equal((await parent('GET', '/api/signature', undefined, { raw: true })).status, 200);
   assert.equal((await client(base)('GET', '/api/signature', undefined, { raw: true })).status, 401);
   const res = await admin('GET', '/api/staff/backup', undefined, { raw: true });
-  assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0, 15).toString(), 'SQLite format 3');
+  const backup = await res.json(); assert.ok(backup.tables.students.length >= 9); assert.ok(backup.tables.uploads[0].data.length > 100); assert.ok(!('sessions' in backup.tables));
   r = await desk('GET', '/api/staff/backup'); assert.equal(r.status, 403);
 
   // parent password reset by front desk signs the parent out
-  const pid = db.prepare("SELECT id FROM parents WHERE phone = '2348030000001'").get().id;
+  const pid = (await db.prepare("SELECT id FROM parents WHERE phone = '2348030000001'").get()).id;
   r = await desk('POST', `/api/staff/parents/${pid}/reset-password`); assert.equal(r.status, 200);
   r = await parent('GET', '/api/parent/me'); assert.equal(r.status, 401);
 
   server.close();
+  await require('../db').close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log('All smoke tests passed.');
 })().catch((e) => { console.error(e); process.exit(1); });

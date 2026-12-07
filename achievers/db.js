@@ -1,177 +1,115 @@
-// SQLite data layer (Node's built-in node:sqlite)
+// PostgreSQL data layer.
+// Live site: Supabase (set DATABASE_URL). Local development and tests: an embedded Postgres (PGlite)
+// stored in DATA_DIR, so no database server is needed on your computer.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { DatabaseSync } = require('node:sqlite');
+const { AsyncLocalStorage } = require('async_hooks');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
+const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
 
-const db = new DatabaseSync(process.env.DB_FILE || path.join(DATA_DIR, 'achievers.db'));
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+// ---------- driver ----------
+let driver; // { query(sql, params) -> { rows, rowCount }, transaction(fn), close() }
 
-db.exec(`
-CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, kind TEXT NOT NULL, subject_id INTEGER NOT NULL, expires_at INTEGER NOT NULL);
+function pgDriver(url) {
+  const pg = require('pg');
+  pg.types.setTypeParser(20, (v) => Number(v)); // COUNT(*), bigint → number
+  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  const pool = new pg.Pool({
+    connectionString: url,
+    max: Number(process.env.DB_POOL_MAX) || 5,
+    ssl: local ? false : { rejectUnauthorized: false },
+    idleTimeoutMillis: 10000,
+  });
+  return {
+    async query(sql, params) { const r = await pool.query(sql, params); return { rows: r.rows, rowCount: r.rowCount }; },
+    async execScript(sql) { await pool.query(sql); }, // no parameters: several statements allowed
+    async transaction(fn) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const out = await fn({ async query(sql, params) { const r = await client.query(sql, params); return { rows: r.rows, rowCount: r.rowCount }; } });
+        await client.query('COMMIT');
+        return out;
+      } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+    },
+    close: () => pool.end(),
+  };
+}
 
-CREATE TABLE IF NOT EXISTS staff (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  username TEXT UNIQUE NOT NULL,
-  phone TEXT,
-  email TEXT,
-  roles TEXT NOT NULL DEFAULT '',
-  password_hash TEXT NOT NULL,
-  must_change INTEGER NOT NULL DEFAULT 1,
-  active INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+function pgliteDriver(dir) {
+  const { PGlite } = require('@electric-sql/pglite');
+  fs.mkdirSync(dir, { recursive: true });
+  const db = new PGlite(dir, { parsers: { 20: (v) => Number(v) } });
+  const wrap = (q) => async (sql, params) => { const r = await q.query(sql, params); return { rows: r.rows, rowCount: r.affectedRows ?? r.rows.length }; };
+  return {
+    query: wrap(db),
+    execScript: (sql) => db.exec(sql),
+    transaction: (fn) => db.transaction((tx) => fn({ query: wrap(tx) })),
+    close: () => db.close(),
+  };
+}
 
-CREATE TABLE IF NOT EXISTS classes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT UNIQUE NOT NULL,
-  level TEXT NOT NULL CHECK (level IN ('primary','junior','senior')),
-  sort INTEGER NOT NULL DEFAULT 0,
-  class_teacher_id INTEGER REFERENCES staff(id) ON DELETE SET NULL
-);
+// ---------- SQL translation (keeps the queries readable: ? placeholders, datetime('now')) ----------
+const cache = new Map();
+function translate(sql) {
+  if (cache.has(sql)) return cache.get(sql);
+  let out = ''; let n = 0; let inQuote = false;
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    if (ch === "'") inQuote = !inQuote;
+    if (ch === '?' && !inQuote) { out += `$${++n}`; continue; }
+    out += ch;
+  }
+  out = out.replace(/datetime\('now'\)/g, NOW)
+    .replace(/GROUP_CONCAT\(/g, 'string_agg(')
+    .replace(/ LIKE /g, ' ILIKE ');
+  if (/^\s*INSERT OR IGNORE INTO/i.test(out)) out = out.replace(/INSERT OR IGNORE INTO/i, 'INSERT INTO') + ' ON CONFLICT DO NOTHING';
+  cache.set(sql, out);
+  return out;
+}
+const norm = (v) => (v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v);
 
-CREATE TABLE IF NOT EXISTS subjects (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  level TEXT NOT NULL CHECK (level IN ('primary','junior','senior')),
-  sort INTEGER NOT NULL DEFAULT 0,
-  UNIQUE (name, level)
-);
+// Queries inside tx() automatically run on the transaction's connection.
+const als = new AsyncLocalStorage();
+const runner = () => als.getStore() || driver;
 
-CREATE TABLE IF NOT EXISTS class_subjects (
-  class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
-  teacher_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
-  PRIMARY KEY (class_id, subject_id)
-);
+const db = {
+  prepare(sql) {
+    const text = translate(sql);
+    return {
+      async get(...params) { return (await runner().query(text, params.map(norm))).rows[0]; },
+      async all(...params) { return (await runner().query(text, params.map(norm))).rows; },
+      async run(...params) {
+        const isInsert = /^\s*INSERT/i.test(text) && !/RETURNING/i.test(text);
+        const r = await runner().query(isInsert ? `${text} RETURNING *` : text, params.map(norm));
+        return { changes: r.rowCount, lastInsertRowid: isInsert && r.rows[0] ? r.rows[0].id : undefined };
+      },
+    };
+  },
+  async exec(sql) { return runner().query(sql); },
+};
 
-CREATE TABLE IF NOT EXISTS students (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  admission_no TEXT UNIQUE NOT NULL,
-  surname TEXT NOT NULL,
-  other_names TEXT NOT NULL,
-  gender TEXT NOT NULL CHECK (gender IN ('Male','Female')),
-  dob TEXT,
-  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
-  active INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+async function tx(fn) {
+  if (als.getStore()) return fn(); // already inside a transaction
+  return driver.transaction((client) => als.run(client, fn));
+}
 
-CREATE TABLE IF NOT EXISTS parents (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  phone TEXT UNIQUE NOT NULL,
-  email TEXT,
-  password_hash TEXT NOT NULL,
-  must_change INTEGER NOT NULL DEFAULT 1,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
+// ---------- start-up ----------
+let readyPromise = null;
+function ready() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      driver = process.env.DATABASE_URL ? pgDriver(process.env.DATABASE_URL) : pgliteDriver(path.join(DATA_DIR, 'pgdata'));
+      await driver.execScript(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+    })();
+  }
+  return readyPromise;
+}
+async function close() { if (driver) await driver.close(); readyPromise = null; driver = null; }
 
-CREATE TABLE IF NOT EXISTS student_parents (
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  parent_id INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
-  PRIMARY KEY (student_id, parent_id)
-);
-
-CREATE TABLE IF NOT EXISTS attendance (
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  date TEXT NOT NULL,
-  class_id INTEGER,
-  status TEXT NOT NULL CHECK (status IN ('present','late','absent','excused','sick')),
-  note TEXT,
-  marked_by INTEGER REFERENCES staff(id) ON DELETE SET NULL,
-  marked_at TEXT NOT NULL DEFAULT (datetime('now')),
-  PRIMARY KEY (student_id, date)
-);
-
-CREATE TABLE IF NOT EXISTS scores (
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
-  academic_session TEXT NOT NULL,
-  term TEXT NOT NULL,
-  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
-  ca1 INTEGER, ca2 INTEGER, exam INTEGER,
-  updated_by INTEGER REFERENCES staff(id) ON DELETE SET NULL,
-  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-  PRIMARY KEY (student_id, subject_id, academic_session, term)
-);
-
-CREATE TABLE IF NOT EXISTS report_remarks (
-  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-  academic_session TEXT NOT NULL,
-  term TEXT NOT NULL,
-  teacher_comment TEXT,
-  principal_comment TEXT,
-  ratings TEXT,
-  PRIMARY KEY (student_id, academic_session, term)
-);
-
-CREATE TABLE IF NOT EXISTS report_status (
-  class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-  academic_session TEXT NOT NULL,
-  term TEXT NOT NULL,
-  published INTEGER NOT NULL DEFAULT 0,
-  published_at TEXT,
-  published_by INTEGER REFERENCES staff(id) ON DELETE SET NULL,
-  PRIMARY KEY (class_id, academic_session, term)
-);
-
-CREATE TABLE IF NOT EXISTS threads (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  parent_id INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
-  student_id INTEGER REFERENCES students(id) ON DELETE SET NULL,
-  class_id INTEGER REFERENCES classes(id) ON DELETE SET NULL,
-  subject TEXT NOT NULL,
-  started_by TEXT NOT NULL,
-  started_by_staff INTEGER REFERENCES staff(id) ON DELETE SET NULL,
-  parent_unread INTEGER NOT NULL DEFAULT 0,
-  staff_unread INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  last_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS messages (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  thread_id INTEGER NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
-  sender_type TEXT NOT NULL CHECK (sender_type IN ('staff','parent')),
-  sender_id INTEGER NOT NULL,
-  body TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS notifications (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  parent_id INTEGER NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL,
-  title TEXT NOT NULL,
-  body TEXT NOT NULL,
-  link TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  read_at TEXT
-);
-
-CREATE TABLE IF NOT EXISTS whatsapp_log (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  parent_id INTEGER,
-  phone TEXT NOT NULL,
-  text TEXT NOT NULL,
-  status TEXT NOT NULL,
-  error TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
-CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date, class_id);
-CREATE INDEX IF NOT EXISTS idx_threads_parent ON threads(parent_id);
-CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id);
-CREATE INDEX IF NOT EXISTS idx_notifications_parent ON notifications(parent_id, created_at);
-`);
-
+// ---------- helpers ----------
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   return `${salt}:${crypto.scryptSync(String(password), salt, 64).toString('hex')}`;
@@ -185,18 +123,13 @@ function verifyPassword(password, stored) {
   return known.length === test.length && crypto.timingSafeEqual(known, test);
 }
 
-function getSetting(key, fallback = null) {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+async function getSetting(key, fallback = null) {
+  const row = await db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
   return row ? row.value : fallback;
 }
 
-function setSetting(key, value) {
-  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value ?? ''));
+async function setSetting(key, value) {
+  await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value ?? ''));
 }
 
-function tx(fn) {
-  db.exec('BEGIN');
-  try { const out = fn(); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; }
-}
-
-module.exports = { db, hashPassword, verifyPassword, getSetting, setSetting, tx, DATA_DIR };
+module.exports = { db, tx, ready, close, hashPassword, verifyPassword, getSetting, setSetting, DATA_DIR, translate };

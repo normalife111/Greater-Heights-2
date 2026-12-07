@@ -74,12 +74,12 @@ function normalizePhone(input) {
 }
 const localPhone = (p) => (p && p.startsWith('234') ? '0' + p.slice(3) : p || '');
 
-function current() {
-  return { session: getSetting('current_session'), term: getSetting('current_term') };
+async function current() {
+  return { session: await getSetting('current_session'), term: await getSetting('current_term') };
 }
 
-function termDates(session, term) {
-  try { return JSON.parse(getSetting(`term_dates:${session}:${term}`, '{}')); } catch (e) { return {}; }
+async function termDates(session, term) {
+  try { return JSON.parse(await getSetting(`term_dates:${session}:${term}`, '{}')); } catch (e) { return {}; }
 }
 
 const tempPassword = () => {
@@ -92,25 +92,25 @@ const isAdmin = (s) => s.roles.includes('admin');
 const has = (s, ...roles) => isAdmin(s) || roles.some((r) => s.roles.includes(r));
 const seesAllClasses = (s) => has(s, 'principal', 'exams_officer', 'front_desk');
 
-function classTeacherOf(staff) {
-  return db.prepare('SELECT id FROM classes WHERE class_teacher_id = ?').all(staff.id).map((r) => r.id);
+async function classTeacherOf(staff) {
+  return (await db.prepare('SELECT id FROM classes WHERE class_teacher_id = ?').all(staff.id)).map((r) => r.id);
 }
-function subjectClassesOf(staff) {
-  return [...new Set(db.prepare('SELECT class_id FROM class_subjects WHERE teacher_id = ?').all(staff.id).map((r) => r.class_id))];
+async function subjectClassesOf(staff) {
+  return [...new Set((await db.prepare('SELECT class_id FROM class_subjects WHERE teacher_id = ?').all(staff.id)).map((r) => r.class_id))];
 }
-function classesFor(staff) {
-  if (isAdmin(staff) || seesAllClasses(staff)) return db.prepare('SELECT id FROM classes').all().map((r) => r.id);
-  return [...new Set([...classTeacherOf(staff), ...subjectClassesOf(staff)])];
+async function classesFor(staff) {
+  if (isAdmin(staff) || seesAllClasses(staff)) return (await db.prepare('SELECT id FROM classes').all()).map((r) => r.id);
+  return [...new Set([...(await classTeacherOf(staff)), ...(await subjectClassesOf(staff))])];
 }
-const canMarkAttendance = (staff, classId) => isAdmin(staff) || classTeacherOf(staff).includes(classId);
-const canEnterScores = (staff, classId, subjectId) => has(staff, 'exams_officer')
-  || Boolean(db.prepare('SELECT 1 FROM class_subjects WHERE class_id = ? AND subject_id = ? AND teacher_id = ?').get(classId, subjectId, staff.id));
-const canWriteTeacherComment = (staff, classId) => isAdmin(staff) || classTeacherOf(staff).includes(classId);
-const canViewReports = (staff, classId) => has(staff, 'principal', 'exams_officer') || classTeacherOf(staff).includes(classId);
+const canMarkAttendance = async (staff, classId) => isAdmin(staff) || (await classTeacherOf(staff)).includes(classId);
+const canEnterScores = async (staff, classId, subjectId) => has(staff, 'exams_officer')
+  || Boolean(await db.prepare('SELECT 1 FROM class_subjects WHERE class_id = ? AND subject_id = ? AND teacher_id = ?').get(classId, subjectId, staff.id));
+const canWriteTeacherComment = async (staff, classId) => isAdmin(staff) || (await classTeacherOf(staff)).includes(classId);
+const canViewReports = async (staff, classId) => has(staff, 'principal', 'exams_officer') || (await classTeacherOf(staff)).includes(classId);
 
 // ---------- report cards ----------
-function isPublished(classId, session, term) {
-  const r = db.prepare('SELECT published FROM report_status WHERE class_id = ? AND academic_session = ? AND term = ?').get(classId, session, term);
+async function isPublished(classId, session, term) {
+  const r = await db.prepare('SELECT published FROM report_status WHERE class_id = ? AND academic_session = ? AND term = ?').get(classId, session, term);
   return Boolean(r && r.published);
 }
 
@@ -121,8 +121,8 @@ function rowTotal(r) {
 }
 
 // Scores for a class/term, grouped by student; used for positions and subject statistics.
-function classScores(classId, session, term) {
-  const rows = db.prepare(`SELECT sc.*, su.name AS subject FROM scores sc JOIN subjects su ON su.id = sc.subject_id
+async function classScores(classId, session, term) {
+  const rows = await db.prepare(`SELECT sc.*, su.name AS subject FROM scores sc JOIN subjects su ON su.id = sc.subject_id
     WHERE sc.class_id = ? AND sc.academic_session = ? AND sc.term = ?`).all(classId, session, term);
   const byStudent = new Map();
   const bySubject = new Map();
@@ -138,26 +138,47 @@ function classScores(classId, session, term) {
   return { byStudent, bySubject, averages };
 }
 
-function attendanceSummary(studentId, classId, session, term) {
-  const d = termDates(session, term);
+async function attendanceSummary(studentId, classId, session, term) {
+  const d = await termDates(session, term);
   const from = d.start || '0000-00-00';
   const to = d.end || '9999-12-31';
-  const opened = db.prepare('SELECT COUNT(DISTINCT date) AS n FROM attendance WHERE class_id = ? AND date BETWEEN ? AND ?').get(classId, from, to).n;
+  const opened = (await db.prepare('SELECT COUNT(DISTINCT date) AS n FROM attendance WHERE class_id = ? AND date BETWEEN ? AND ?').get(classId, from, to)).n;
   const counts = Object.fromEntries(ATTENDANCE.map((s) => [s, 0]));
-  db.prepare('SELECT status, COUNT(*) AS n FROM attendance WHERE student_id = ? AND date BETWEEN ? AND ? GROUP BY status')
-    .all(studentId, from, to).forEach((r) => { counts[r.status] = r.n; });
+  (await db.prepare('SELECT status, COUNT(*) AS n FROM attendance WHERE student_id = ? AND date BETWEEN ? AND ? GROUP BY status')
+    .all(studentId, from, to)).forEach((r) => { counts[r.status] = r.n; });
   return { opened, present: counts.present + counts.late, ...counts };
 }
 
-function reportSheet(studentId, session, term) {
-  const student = db.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
+// School details shown on report cards (read once per report).
+async function schoolInfo() {
+  const keys = ['school_name', 'school_motto', 'school_address', 'school_phones', 'school_email', 'principal_name', 'principal_title', 'signature_file'];
+  const rows = await db.prepare(`SELECT key, value FROM settings WHERE key IN (${keys.map(() => '?').join(', ')})`).all(...keys);
+  const v = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  return {
+    name: v.school_name, motto: v.school_motto, address: v.school_address, phones: v.school_phones, email: v.school_email,
+    principal: v.principal_name, principal_title: v.principal_title || 'Principal', has_signature: Boolean(v.signature_file),
+  };
+}
+
+// Pass `cache` (an object) when building many report sheets for one class to avoid repeating the class queries.
+async function reportSheet(studentId, session, term, cache = null) {
+  const student = await db.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
   if (!student) return null;
-  const any = db.prepare('SELECT class_id FROM scores WHERE student_id = ? AND academic_session = ? AND term = ? AND class_id IS NOT NULL LIMIT 1')
+  const any = await db.prepare('SELECT class_id FROM scores WHERE student_id = ? AND academic_session = ? AND term = ? AND class_id IS NOT NULL LIMIT 1')
     .get(studentId, session, term);
   const classId = any ? any.class_id : student.class_id;
-  const cls = db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
+  const cls = await db.prepare('SELECT * FROM classes WHERE id = ?').get(classId);
   if (!cls) return null;
-  const { byStudent, bySubject, averages } = classScores(classId, session, term);
+  const key = `${classId}|${session}|${term}`;
+  let shared = cache && cache[key];
+  if (!shared) {
+    shared = {
+      scores: await classScores(classId, session, term), school: await schoolInfo(), dates: await termDates(session, term),
+      published: await isPublished(classId, session, term),
+    };
+    if (cache) cache[key] = shared;
+  }
+  const { byStudent, bySubject, averages } = shared.scores;
   const mine = (byStudent.get(studentId) || []).sort((a, b) => a.subject.localeCompare(b.subject));
   const subjects = mine.map((r) => {
     const all = bySubject.get(r.subject_id) || [r.total];
@@ -172,17 +193,11 @@ function reportSheet(studentId, session, term) {
   const myAvg = subjects.length ? totalScore / subjects.length : 0;
   const position = averages.filter((a) => a.avg > myAvg + 1e-9).length + 1;
   const classAverage = averages.length ? Math.round((averages.reduce((a, x) => a + x.avg, 0) / averages.length) * 100) / 100 : 0;
-  const remarks = db.prepare('SELECT * FROM report_remarks WHERE student_id = ? AND academic_session = ? AND term = ?').get(studentId, session, term) || {};
+  const remarks = (await db.prepare('SELECT * FROM report_remarks WHERE student_id = ? AND academic_session = ? AND term = ?').get(studentId, session, term)) || {};
   let ratings = {};
   try { ratings = JSON.parse(remarks.ratings || '{}'); } catch (e) { ratings = {}; }
-  const dates = termDates(session, term);
   return {
-    school: {
-      name: getSetting('school_name'), motto: getSetting('school_motto'), address: getSetting('school_address'),
-      phones: getSetting('school_phones'), email: getSetting('school_email'),
-      principal: getSetting('principal_name'), principal_title: getSetting('principal_title', 'Principal'),
-      has_signature: Boolean(getSetting('signature_file')),
-    },
+    school: shared.school,
     student: {
       id: student.id, admission_no: student.admission_no, name: `${student.surname} ${student.other_names}`,
       gender: student.gender, dob: student.dob, class_name: cls.name, level: cls.level,
@@ -190,11 +205,11 @@ function reportSheet(studentId, session, term) {
     session, term, subjects,
     total: totalScore, obtainable: subjects.length * 100, average, overall: grade(myAvg, cls.level),
     position: subjects.length ? ordinal(position) : '-', class_size: averages.length, class_average: classAverage,
-    attendance: attendanceSummary(studentId, classId, session, term),
+    attendance: await attendanceSummary(studentId, classId, session, term),
     ratings, rating_labels: RATINGS, rating_scale: RATING_SCALE,
     teacher_comment: remarks.teacher_comment || '', principal_comment: remarks.principal_comment || '',
-    next_term_begins: dates.next_begins || '', grade_scale: gradeScale(cls.level), max: MAX,
-    published: isPublished(classId, session, term), class_id: classId,
+    next_term_begins: shared.dates.next_begins || '', grade_scale: gradeScale(cls.level), max: MAX,
+    published: shared.published, class_id: classId,
   };
 }
 
@@ -203,5 +218,5 @@ module.exports = {
   grade, gradeScale, normalizePhone, localPhone, current, termDates, tempPassword, ordinal,
   isAdmin, has, seesAllClasses, classTeacherOf, subjectClassesOf, classesFor,
   canMarkAttendance, canEnterScores, canWriteTeacherComment, canViewReports,
-  isPublished, rowTotal, reportSheet, attendanceSummary,
+  isPublished, rowTotal, reportSheet, attendanceSummary, schoolInfo,
 };

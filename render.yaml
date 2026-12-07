@@ -1,6 +1,5 @@
 # Achievers College on Render: New > Blueprint > pick this repository and branch > Apply.
-# Render creates the web service, a 1 GB data disk, and a random admin password
-# (see the service's Environment tab, ADMIN_PASSWORD).
+# The database is on Supabase: Render asks for DATABASE_URL (Supabase > Connect > Session pooler).
 services:
   - type: web
     name: achievers-college
@@ -10,16 +9,8 @@ services:
     region: frankfurt
     plan: starter
     healthCheckPath: /healthz
-    disk:
-      name: achievers-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATA_DIR
-        value: /data
-      - key: ADMIN_USERNAME
-        value: admin
-      - key: ADMIN_PASSWORD
-        generateValue: true
+      - key: DATABASE_URL
+        sync: false

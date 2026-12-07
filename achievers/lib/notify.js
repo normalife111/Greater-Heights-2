@@ -27,27 +27,27 @@ async function sendWhatsApp(parentId, phone, text) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-    log.run(parentId, phone, text, 'sent', null);
+    await log.run(parentId, phone, text, 'sent', null);
   } catch (e) {
-    log.run(parentId, phone, text, 'failed', String(e.message).slice(0, 300));
+    await log.run(parentId, phone, text, 'failed', String(e.message).slice(0, 300)).catch(() => {});
   }
 }
 
 /**
- * Notify parents. `items` = [{ parentId, kind, title, body, link }]. Returns the WhatsApp sends as a promise
- * (callers don't need to wait for it).
+ * Notify parents. `items` = [{ parentId, kind, title, body, link }].
  */
-function notify(items) {
+async function notify(items) {
   const ins = db.prepare('INSERT INTO notifications (parent_id, kind, title, body, link) VALUES (?, ?, ?, ?, ?)');
-  for (const n of items) ins.run(n.parentId, n.kind, n.title, n.body, n.link || null);
-  if (!whatsappEnabled() || getSetting('whatsapp_alerts', '1') !== '1') return Promise.resolve();
+  for (const n of items) await ins.run(n.parentId, n.kind, n.title, n.body, n.link || null);
+  if (!whatsappEnabled() || (await getSetting('whatsapp_alerts', '1')) !== '1') return;
   const phones = db.prepare('SELECT id, phone FROM parents WHERE id = ?');
-  return Promise.all(items.map((n) => {
-    const p = phones.get(n.parentId);
+  // On serverless hosts the request may end soon after, so WhatsApp sends are awaited too.
+  await Promise.all(items.map(async (n) => {
+    const p = await phones.get(n.parentId);
     return p ? sendWhatsApp(p.id, p.phone, n.body) : null;
   }));
 }
 
-const parentsOf = (studentId) => db.prepare('SELECT parent_id FROM student_parents WHERE student_id = ?').all(studentId).map((r) => r.parent_id);
+const parentsOf = async (studentId) => (await db.prepare('SELECT parent_id FROM student_parents WHERE student_id = ?').all(studentId)).map((r) => r.parent_id);
 
 module.exports = { notify, parentsOf, whatsappEnabled, WA };

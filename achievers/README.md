@@ -60,35 +60,55 @@ Alerts always appear in the parent portal. To also send them on WhatsApp, the sc
 Meta charges per message. Sends and failures are listed under School settings → Parent alerts. This integration
 follows Meta's documented API but couldn't be tested here without the school's account; send a test alert after connecting it.
 
-## Deploying
+## Database (Supabase)
 
-The app needs Node.js 22.13+ and a **persistent disk** for its database and uploads (`DATA_DIR`). Ordinary static
-hosting can't run it.
+All school data is stored in a **Supabase** PostgreSQL database (project `achievers-college`, London region).
+The tables are defined in `schema.sql`; the app creates any that are missing when it starts.
+Every table has Row Level Security switched on with no policies, so Supabase's public API keys can't read or change
+anything: only the app, connecting with the database password, can. The principal's signature is stored in the
+database too (`uploads` table), so the web server needs no disk of its own.
+
+The app connects with the `DATABASE_URL` environment variable. Get it from the Supabase dashboard:
+1. Open the project → **Project Settings → Database → Reset database password**, and save the new password somewhere safe
+   (the project was created for you, so you need to set the password once).
+2. Click **Connect** at the top of the project, and copy the connection string:
+   - **Session pooler** for Render or any normal server;
+   - **Transaction pooler** for Vercel.
+3. Replace `[YOUR-PASSWORD]` in it with the password from step 1. That's your `DATABASE_URL`.
+
+Without `DATABASE_URL` (development on your computer) the app uses an embedded PostgreSQL stored in `data/`.
+
+**Backups:** Supabase backs up the database daily on paid plans. On any plan, School settings → **Download backup**
+saves a full copy of the school's records as a JSON file. Free Supabase projects pause after a week with no activity;
+a school using the portal daily keeps it awake, but upgrading to Supabase Pro avoids pauses entirely.
+
+## Deploying the website
+
+The web app can run on **Render** or **Vercel**. Either way it uses the Supabase database above.
+
+**Render:** the repository's top-level `render.yaml` sets everything up. In Render choose **New → Blueprint**, pick this
+repository and branch, paste your `DATABASE_URL` (session pooler) when asked, and click **Apply**.
+
+**Vercel:** import the repository, set **Root Directory** to `achievers` and **Framework Preset** to *Other*, and add the
+environment variables `DATABASE_URL` (transaction pooler) and `NODE_ENV=production`. `vercel.json` and `api/index.js`
+route the app's requests to one serverless function; files in `public/` are served directly. Vercel's free plan is for
+non-commercial use, so a school site normally needs Vercel Pro.
 
 **Docker (any host):**
 
 ```bash
-cd achievers
-docker build -t achievers .
-docker run -d -p 3000:3000 -v achievers-data:/data -e ADMIN_PASSWORD='a-strong-password' achievers
+docker build -t achievers achievers
+docker run -d -p 3000:3000 -e NODE_ENV=production -e DATABASE_URL='postgresql://...' achievers
 ```
-
-**Render (easiest):** the repository's top-level `render.yaml` sets everything up. In Render choose **New → Blueprint**,
-pick this repository and branch, and click **Apply**. Render creates the web service (Starter plan, Frankfurt), a 1 GB disk
-at `/data`, and a random administrator password. Sign in at `/staff/` with username `admin` and the password shown under
-the service's **Environment** tab (`ADMIN_PASSWORD`), then change it in the staff panel (Change password).
 
 Put it behind HTTPS and point the school's domain at it. Parents can only install the portal as an app over HTTPS.
 
 | Variable | Purpose |
 |---|---|
+| `DATABASE_URL` | Supabase connection string (see above). Required on the live site |
 | `NODE_ENV=production` | Required on the live site: no sample data, secure cookies |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | First administrator (first start only; password at least 10 characters) |
-| `DATA_DIR` | Database and uploads folder (`/data` in Docker) |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Only if the database has no administrator yet (first start only) |
 | `WHATSAPP_*` | WhatsApp Business alerts (optional, see above) |
-
-**Backups:** School settings → Download backup (administrators). Uploaded signatures live in `DATA_DIR/uploads`;
-turn on the host's disk snapshots for those.
 
 ## Development
 
@@ -98,7 +118,7 @@ npm install
 npm start
 ```
 
-Without `NODE_ENV=production`, made-up sample data is loaded:
+Without `NODE_ENV=production` (and without `DATABASE_URL`), an embedded database with made-up sample data is used:
 
 | Login | Username / phone | Password |
 |---|---|---|
@@ -116,4 +136,4 @@ Without `NODE_ENV=production`, made-up sample data is loaded:
 npm test
 ```
 
-runs the end-to-end checks for every role and the production settings.
+runs the end-to-end checks for every role and the production settings. Set `DATABASE_URL` to a test PostgreSQL database to run them against a real server instead of the embedded one.

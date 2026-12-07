@@ -22,47 +22,47 @@ function cookieFlags(req, maxAgeSec) {
   return `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure ? '; Secure' : ''}`;
 }
 
-function startSession(req, res, kind, subjectId) {
-  db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+async function startSession(req, res, kind, subjectId) {
+  await db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
   const token = crypto.randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO sessions (token, kind, subject_id, expires_at) VALUES (?, ?, ?, ?)')
+  await db.prepare('INSERT INTO sessions (token, kind, subject_id, expires_at) VALUES (?, ?, ?, ?)')
     .run(token, kind, subjectId, Date.now() + TTL_MS[kind]);
   res.append('Set-Cookie', `${COOKIE[kind]}=${token}; ${cookieFlags(req, TTL_MS[kind] / 1000)}`);
 }
 
-function endSession(req, res, kind) {
+async function endSession(req, res, kind) {
   const token = parseCookies(req)[COOKIE[kind]];
-  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  if (token) await db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
   res.append('Set-Cookie', `${COOKIE[kind]}=; ${cookieFlags(req, 0)}`);
 }
 
-function sessionSubject(req, kind) {
+async function sessionSubject(req, kind) {
   const token = parseCookies(req)[COOKIE[kind]];
   if (!token) return null;
-  const row = db.prepare('SELECT subject_id, expires_at FROM sessions WHERE token = ? AND kind = ?').get(token, kind);
+  const row = await db.prepare('SELECT subject_id, expires_at FROM sessions WHERE token = ? AND kind = ?').get(token, kind);
   if (!row || row.expires_at < Date.now()) return null;
   return row.subject_id;
 }
 
-function requireStaff(req, res, next) {
-  const id = sessionSubject(req, 'staff');
-  const staff = id && db.prepare('SELECT id, name, username, phone, email, roles, must_change FROM staff WHERE id = ? AND active = 1').get(id);
+async function requireStaff(req, res, next) {
+  const id = await sessionSubject(req, 'staff');
+  const staff = id && await db.prepare('SELECT id, name, username, phone, email, roles, must_change FROM staff WHERE id = ? AND active = 1').get(id);
   if (!staff) return res.status(401).json({ error: 'Please sign in.' });
   staff.roles = staff.roles ? staff.roles.split(',') : [];
   req.staff = staff;
   next();
 }
 
-function requireParent(req, res, next) {
-  const id = sessionSubject(req, 'parent');
-  const parent = id && db.prepare('SELECT id, name, phone, email, must_change FROM parents WHERE id = ?').get(id);
+async function requireParent(req, res, next) {
+  const id = await sessionSubject(req, 'parent');
+  const parent = id && await db.prepare('SELECT id, name, phone, email, must_change FROM parents WHERE id = ?').get(id);
   if (!parent) return res.status(401).json({ error: 'Please sign in.' });
   req.parent = parent;
   next();
 }
 
-function endAllSessions(kind, subjectId) {
-  db.prepare('DELETE FROM sessions WHERE kind = ? AND subject_id = ?').run(kind, subjectId);
+async function endAllSessions(kind, subjectId) {
+  await db.prepare('DELETE FROM sessions WHERE kind = ? AND subject_id = ?').run(kind, subjectId);
 }
 
 // Simple in-memory limiter for login / PIN attempts.
