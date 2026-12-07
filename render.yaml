@@ -7,7 +7,7 @@ services:
     dockerContext: ./achievers
     dockerfilePath: ./achievers/Dockerfile
     region: frankfurt
-    plan: starter
+    plan: free             # change to starter later so the site never sleeps
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV

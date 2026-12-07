@@ -87,7 +87,9 @@ a school using the portal daily keeps it awake, but upgrading to Supabase Pro av
 The web app can run on **Render** or **Vercel**. Either way it uses the Supabase database above.
 
 **Render:** the repository's top-level `render.yaml` sets everything up. In Render choose **New → Blueprint**, pick this
-repository and branch, paste your `DATABASE_URL` (session pooler) when asked, and click **Apply**.
+repository and branch, paste your `DATABASE_URL` (session pooler) when asked, and click **Apply**. It starts on Render's
+free plan, which sleeps after 15 minutes without visitors (the next visit takes about a minute to wake it). Switch the
+service to Starter (about $7 a month) when the school starts using it every day.
 
 **Vercel:** import the repository, set **Root Directory** to `achievers` and **Framework Preset** to *Other*, and add the
 environment variables `DATABASE_URL` (transaction pooler) and `NODE_ENV=production`. `vercel.json` and `api/index.js`
