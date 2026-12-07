@@ -102,7 +102,10 @@ function ready() {
   if (!readyPromise) {
     readyPromise = (async () => {
       driver = process.env.DATABASE_URL ? pgDriver(process.env.DATABASE_URL) : pgliteDriver(path.join(DATA_DIR, 'pgdata'));
-      await driver.execScript(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+      // Create the tables on a new, empty database. On Supabase they already exist, and the website's own
+      // database login (which can read and write data but not change tables) can't run the schema script.
+      const existing = (await driver.query("SELECT to_regclass('public.uploads') AS t")).rows[0];
+      if (!existing || !existing.t) await driver.execScript(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
     })();
   }
   return readyPromise;
