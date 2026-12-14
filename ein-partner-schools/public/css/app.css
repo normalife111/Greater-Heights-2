@@ -96,8 +96,15 @@
 .ein-app .num { text-align: right; font-variant-numeric: tabular-nums; }
 .ein-app .center { text-align: center; }
 .ein-app .empty { color: var(--muted); padding: 22px 8px; text-align: center; }
+.ein-app .modal-back { position: fixed; inset: 0; background: rgba(9, 22, 45, .55); z-index: 1000; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.ein-app .modal { background: #fff; border-radius: 18px; width: min(640px, 100%); max-height: 90vh; overflow-y: auto; padding: 22px; position: relative; box-shadow: 0 24px 60px rgba(9, 22, 45, .35); }
+.ein-app .modal.wide { width: min(980px, 100%); }
+.ein-app .modal h2 { font-size: 1.25rem; padding-right: 48px; margin-bottom: 14px; }
+.ein-app .modal-x { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: #f1f4f9; color: var(--navy); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.ein-app .modal-x:hover { background: #e3e9f3; }
+.ein-app .secret { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--gold-soft); padding: 2px 8px; border-radius: 6px; font-weight: 700; user-select: all; }
 .ein-app .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--navy); color: #fff;
-  padding: 12px 18px; border-radius: 12px; z-index: 300; box-shadow: var(--shadow); max-width: calc(100% - 32px); font-weight: 600; }
+  padding: 12px 18px; border-radius: 12px; z-index: 1100; box-shadow: var(--shadow); max-width: calc(100% - 32px); font-weight: 600; }
 .ein-app .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: linear-gradient(118deg, #0B2B74 0%, #143A9A 60%, #1F4DB0); }
 .ein-app .login-wrap .card { width: min(420px, 100%); }
 .ein-app .login-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
