@@ -1,0 +1,17 @@
+{
+  "name": "ein-partner-schools",
+  "version": "1.0.0",
+  "description": "EIN Partner Schools Initiative website, school portal and admin panel",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  }
+}
