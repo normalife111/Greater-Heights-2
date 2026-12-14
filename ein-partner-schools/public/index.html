@@ -349,6 +349,7 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
 
 .reg-status{margin-top:14px;padding:12px 14px;border-radius:var(--radius);font-weight:600}.reg-status.ok{background:#E2F5EA;color:#1D7A46}.reg-status.err{background:#FDE7E6;color:#B3261E}
 </style>
+<link rel="stylesheet" href="/css/app.css">
 <script>document.documentElement.className="js";</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"EducationalOrganization","name":"EIN Educational Services","alternateName":"EIN Africa","description":"EIN Educational Services (EIN Africa) runs the EIN Partner Schools Initiative: five professional development programmes every term for private schools.","telephone":["+2348133529324","+2348039547006"]}
@@ -362,7 +363,7 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
     <a class="btn btn--red header-reg" href="#register">Register</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" class="nav" aria-label="Main">
-      <a href="#home">Home</a><a href="#about">About</a><a href="#programmes">Programmes</a><a href="#pricing">Pricing</a><a href="#join">How to join</a><a href="#contact">Contact</a><a href="/portal/">School login</a><a href="/admin/">Admin login</a>
+      <a href="#home">Home</a><a href="#about">About</a><a href="#programmes">Programmes</a><a href="#pricing">Pricing</a><a href="#join">How to join</a><a href="#contact">Contact</a><a href="#portal">School login</a><a href="#admin">Admin login</a>
       <a class="btn btn--red nav-reg" href="#register">Register now</a>
     </nav>
   </div>
@@ -868,7 +869,7 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
         </div>
         <p class="reg-status" id="reg-status" role="status" aria-live="polite" hidden></p>
         <div id="reg-done" hidden>
-          <p class="fineprint" style="margin-top:14px">Next: pay the termly fee and send your receipt on WhatsApp. Once EIN Africa confirms your payment, you will receive your login for the <a href="/portal/">school portal</a>, where you can see your payments and the link to your next class.</p>
+          <p class="fineprint" style="margin-top:14px">Next: pay the termly fee and send your receipt on WhatsApp. Once EIN Africa confirms your payment, you will receive your login for the <a href="#portal">school portal</a>, where you can see your payments and the link to your next class.</p>
           <div class="btn-row" style="margin-top:12px">
             <a class="btn btn--navy" id="reg-wa" href="https://wa.me/2348039547006" target="_blank" rel="noopener">Send details and receipt on WhatsApp</a>
             <button class="btn btn--ghost" type="button" id="reg-copy">Copy details</button>
@@ -887,6 +888,12 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
   </div>
 </section>
 </div>
+<div class="page" id="page-portal" data-page="portal">
+<div id="portal-root" class="ein-app ein-section"><p class="empty">Loading…</p></div>
+</div>
+<div class="page" id="page-admin" data-page="admin">
+<div id="admin-root" class="ein-app ein-section"><p class="empty">Loading…</p></div>
+</div>
 </main>
 <footer class="site-footer on-dark">
   <div class="wrap footer-grid">
@@ -896,7 +903,7 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
     </div>
     <div>
       <h2>Explore</h2>
-      <ul><li><a href="#home">Home</a></li><li><a href="#about">About</a></li><li><a href="#programmes">Programmes</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#join">How to join</a></li><li><a href="#contact">Contact</a></li><li><a href="#register">Register</a></li><li><a href="/portal/">School login</a></li><li><a href="/admin/">Admin login</a></li></ul>
+      <ul><li><a href="#home">Home</a></li><li><a href="#about">About</a></li><li><a href="#programmes">Programmes</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#join">How to join</a></li><li><a href="#contact">Contact</a></li><li><a href="#register">Register</a></li><li><a href="#portal">School login</a></li><li><a href="#admin">Admin login</a></li></ul>
     </div>
     <div>
       <h2>EIN Africa phone numbers</h2>
@@ -1087,12 +1094,16 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
 })();
 
 </script>
+<div id="ein-layer" class="ein-app"></div>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+<script src="/js/portal.js"></script>
 <script>
 
 (function () {
   "use strict";
-  var pages = ["home", "about", "programmes", "pricing", "join", "contact", "register"];
-  var titles = {"home":"EIN Partner Schools Initiative | Five Programmes Every Term","about":"About the EIN Partner Schools Initiative","programmes":"Five Professional Development Programmes | EIN Partner Schools","pricing":"Partnership Pricing | EIN Partner Schools Initiative","join":"How to Become an EIN Partner School","contact":"Contact EIN Africa | EIN Partner Schools","register":"School Registration Form | EIN Partner Schools Initiative"};
+  var pages = ["home", "about", "programmes", "pricing", "join", "contact", "register", "portal", "admin"];
+  var titles = {"home":"EIN Partner Schools Initiative | Five Programmes Every Term","about":"About the EIN Partner Schools Initiative","programmes":"Five Professional Development Programmes | EIN Partner Schools","pricing":"Partnership Pricing | EIN Partner Schools Initiative","join":"How to Become an EIN Partner School","contact":"Contact EIN Africa | EIN Partner Schools","portal":"School Login | EIN Partner Schools","admin":"Admin | EIN Partner Schools","register":"School Registration Form | EIN Partner Schools Initiative"};
   var current = "home";
 
   // Shows a page (or the page that holds an anchor id) without relying on URL navigation,
@@ -1100,7 +1111,9 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
   function show(idArg) {
     var id = idArg || decodeURIComponent((location.hash || "").replace("#", "")) || "home";
     var name = current, target = null;
+    var base = id.split("/")[0]; // the admin panel's own pages are #admin/<view>
     if (pages.indexOf(id) > -1) { name = id; }
+    else if (base === "admin" && id.indexOf("/") > 0) { name = "admin"; }
     else {
       var el = document.getElementById(id);
       if (el) {
@@ -1125,7 +1138,15 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
       if (toggle) { toggle.setAttribute("aria-expanded", "false"); toggle.textContent = "Menu"; }
     }
     if (target && target.scrollIntoView) { target.scrollIntoView(); } else { window.scrollTo(0, 0); }
+    if (name === "admin" && window.EIN_ADMIN) { window.EIN_ADMIN.show(); }
+    if (name === "portal" && window.EIN_PORTAL) { window.EIN_PORTAL.show(); }
   }
+
+  // The panels sit under the sticky header; they need its height.
+  var header = document.querySelector(".site-header");
+  function headerHeight() { if (header) { document.documentElement.style.setProperty("--site-header-h", header.offsetHeight + "px"); } }
+  headerHeight();
+  window.addEventListener("resize", headerHeight);
 
   document.addEventListener("click", function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
@@ -1133,10 +1154,18 @@ table.fees{width:100%;min-width:460px;border-collapse:collapse}
     var id = a.getAttribute("href").slice(1);
     if (!id) { return; }
     e.preventDefault();
+    // A new history entry, so the browser's Back button returns to the last page.
+    try {
+      if (location.hash !== "#" + id) { history.pushState(null, "", "#" + id); }
+      else { history.replaceState(null, "", "#" + id); }
+    } catch (err) {}
+    lastHash = location.hash;
     show(id);
-    try { history.replaceState(null, "", "#" + id); } catch (err) {}
   });
-  window.addEventListener("hashchange", function () { show(); });
+  var lastHash = location.hash;
+  function onHistory() { if (location.hash === lastHash) { return; } lastHash = location.hash; show(); }
+  window.addEventListener("hashchange", onHistory);
+  window.addEventListener("popstate", onHistory);
   show();
 })();
 

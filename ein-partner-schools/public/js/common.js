@@ -1,4 +1,6 @@
-// Shared helpers for the school portal and admin panel (from the Achievers College portal)
+// Shared helpers for the school portal and admin panel (from the Achievers College portal).
+// Pop-ups go into #ein-layer, which carries the panels' styles; the rest of the website is untouched.
+const einLayer = () => document.getElementById('ein-layer') || document.body;
 async function api(url, opts = {}) {
   const o = { credentials: 'same-origin', ...opts, headers: { ...(opts.headers || {}) } };
   if (o.body && !(o.body instanceof FormData) && typeof o.body !== 'string') {
@@ -32,7 +34,7 @@ function fmtWhen(d) {
 function toast(text, kind = '') {
   const t = document.createElement('div');
   t.className = `toast ${kind}`; t.textContent = text; t.setAttribute('role', 'status');
-  document.body.append(t);
+  einLayer().append(t);
   setTimeout(() => t.remove(), 3500);
 }
 
@@ -41,7 +43,7 @@ function modal(title, html, { wide = false, onMount } = {}) {
   back.className = 'modal-back';
   back.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <button class="modal-x no-print" aria-label="Close" type="button">&times;</button><h2>${esc(title)}</h2><div class="modal-body">${html}</div></div>`;
-  document.body.append(back);
+  einLayer().append(back);
   const close = () => back.remove();
   $('.modal-x', back).onclick = close;
   back.addEventListener('click', (e) => { if (e.target === back) close(); });
