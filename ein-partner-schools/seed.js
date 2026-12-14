@@ -14,7 +14,7 @@ async function seed() {
       if (!ADMIN_PASS) throw new Error('No administrator exists yet. Set ADMIN_PASSWORD (at least 10 characters) for the first start.');
       if (PRODUCTION && ADMIN_PASS.length < 10) throw new Error('ADMIN_PASSWORD must be at least 10 characters.');
       await db.prepare('INSERT INTO admins (name, username, password_hash, must_change) VALUES (?, ?, ?, ?)')
-        .run('EIN Administrator', ADMIN_USER, hashPassword(ADMIN_PASS), PRODUCTION ? 0 : 1);
+        .run('EIN Administrator', ADMIN_USER, hashPassword(ADMIN_PASS), 1); // must choose their own password at first login
     }
     if (WITH_SAMPLES && (await count('schools')) === 0) {
       // Made-up sample data for development only.

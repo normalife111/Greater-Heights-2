@@ -1,6 +1,6 @@
 -- EIN Partner Schools: database tables.
--- Row Level Security is on with no policies, so Supabase's public API keys can't read or change anything:
--- only this app, connecting with the database password, can.
+-- Row Level Security is on for every table. On Supabase the app connects as its own login (ein_app), and the only
+-- policies are for that login, so Supabase's public API keys (anon, authenticated) can't read or change anything.
 CREATE TABLE IF NOT EXISTS admins (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,

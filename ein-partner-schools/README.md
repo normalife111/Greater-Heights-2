@@ -28,8 +28,9 @@ without deleting its records, and add other admins.
 
 - Passwords are hashed (scrypt). Logins are rate-limited. Sessions are HttpOnly cookies.
 - Every new login gets a temporary password that must be changed at first sign-in.
-- Row Level Security is on for every table **with no policies**, so Supabase's public API keys can't read or change anything.
-  Only this app, connecting with the database password, can. Don't add `USING (true)` policies.
+- Row Level Security is on for every table. The app connects to Supabase as its own database login, `ein_app`, which can
+  read and write data but not change tables, and the only policies are for that login (`TO ein_app`). Supabase's public API keys
+  (`anon`, `authenticated`) have no access. Never add a policy without `TO ein_app`.
 
 ## Running it
 
@@ -48,8 +49,8 @@ Environment variables:
 | Name | Value |
 |---|---|
 | `NODE_ENV` | `production` (no sample data; secure cookies) |
-| `DATABASE_URL` | Supabase → Connect → **Session pooler** string, with the database password filled in |
+| `DATABASE_URL` | Session pooler string for the `ein_app` login: `postgresql://ein_app.<project-ref>:<password>@<pooler-host>:5432/postgres` |
 | `ADMIN_PASSWORD` | First administrator's password (10+ characters). Used only on the first start, when there's no admin yet. |
 | `ADMIN_USERNAME` | Optional, defaults to `admin` |
 
-The tables are created automatically on the first start (`schema.sql`).
+The Supabase project is `ein-partner-schools` (London). Its tables were created from `schema.sql`; on an empty local database the app creates them itself.
