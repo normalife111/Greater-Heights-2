@@ -252,6 +252,8 @@ function accountForm(schoolId, a, school) {
       const n = (id) => Number(String($(`#af-${id}`, m).value).replace(/[₦,\s]/g, '')) || 0;
       const auto = () => { if ($('#af-auto', m).checked) $('#af-outstanding', m).value = Math.max(0, n('amount') - n('paid')); };
       $('#af-amount', m).oninput = auto; $('#af-paid', m).oninput = auto; $('#af-auto', m).onchange = auto;
+      // Clicking an amount selects it, so typing replaces the figure already there.
+      ['amount', 'paid', 'outstanding', 'balance'].forEach((id) => $(`#af-${id}`, m).addEventListener('focus', (e) => setTimeout(() => e.target.select(), 0)));
       $('#af', m).onsubmit = async (e) => {
         e.preventDefault();
         try {
