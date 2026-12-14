@@ -42,15 +42,21 @@ npm test           # end-to-end test on a throwaway database
 
 Development logins: admin `admin` / `EinAdmin@2026` (asks for a new password), sample school `school@example.com` / `School@2026`.
 
-### Live (Render + Supabase)
+### Live (Vercel + Supabase)
 
-Environment variables:
+The site runs on Vercel: `api/index.js` runs the app as one serverless function and Vercel serves `public/` directly.
+In Vercel: **Add New → Project → import `normalife111/Greater-Heights-2`**, set **Root Directory** to `ein-partner-schools`,
+Framework Preset **Other**, and add these environment variables:
 
 | Name | Value |
 |---|---|
 | `NODE_ENV` | `production` (no sample data; secure cookies) |
-| `DATABASE_URL` | Session pooler string for the `ein_app` login: `postgresql://ein_app.<project-ref>:<password>@<pooler-host>:5432/postgres` |
-| `ADMIN_PASSWORD` | First administrator's password (10+ characters). Used only on the first start, when there's no admin yet. |
+| `DATABASE_URL` | **Transaction pooler** string (port 6543) for the `ein_app` login: `postgresql://ein_app.<project-ref>:<password>@<pooler-host>:6543/postgres` |
+| `ADMIN_PASSWORD` | First administrator's password (10+ characters). Used only on the first start, when there's no admin yet; they must change it at first login. |
+| `NODEJS_HELPERS` | `0` (lets Express read request bodies itself) |
 | `ADMIN_USERNAME` | Optional, defaults to `admin` |
 
+The code is on the `claude/ein-partner-schools` branch: under **Settings → Git → Production Branch**, set that branch, then redeploy.
+
 The Supabase project is `ein-partner-schools` (London). Its tables were created from `schema.sql`; on an empty local database the app creates them itself.
+The `Dockerfile` still works for any Docker host (e.g. Render) if you ever move; use the Session pooler string (port 5432) there.

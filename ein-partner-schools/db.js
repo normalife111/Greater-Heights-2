@@ -18,7 +18,7 @@ function pgDriver(url) {
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
   const pool = new pg.Pool({
     connectionString: url,
-    max: Number(process.env.DB_POOL_MAX) || 5,
+    max: Number(process.env.DB_POOL_MAX) || (process.env.VERCEL ? 1 : 5), // serverless: one connection per instance
     ssl: local ? false : { rejectUnauthorized: false },
     idleTimeoutMillis: 10000,
   });
